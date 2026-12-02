@@ -20,6 +20,7 @@ import {
   CreateSubjectRequest,
   MarkAttendanceRequest,
   EnterMarksRequest,
+  FacultyAssignment,
 } from '../types';
 import { sleep, generateId, filterArray, sortBy } from '../utils';
 
@@ -32,6 +33,7 @@ const mockData = {
   subjects: [] as Subject[],
   attendance: [] as Attendance[],
   marks: [] as Marks[],
+  facultyAssignments: [] as FacultyAssignment[],
 };
 
 // Initialize with sample data
@@ -840,6 +842,36 @@ export const mockApi = {
     };
   },
 
+  async getMyFacultyStats(facultyId: string): Promise<ApiResponse<{ myClasses: number; mySubjects: number; totalStudents: number; pendingAttendance: number; pendingMarks: number }>> {
+    await sleep(300);
+    const myClasses = mockData.classes.filter(c => c.facultyId === facultyId);
+    const mySubjects = mockData.subjects.filter(s => s.facultyId === facultyId);
+    const myClassIds = myClasses.map(c => c.id);
+    const myStudents = mockData.students.filter(s => myClassIds.includes(s.classId));
+
+    // Pending attendance (subjects without attendance for today)
+    const today = new Date().toISOString().split('T')[0];
+    const pendingAttendance = mySubjects.filter(s =>
+      !mockData.attendance.some(a => a.subjectId === s.id && a.date === today)
+    ).length;
+
+    // Pending marks (subjects with unpublished marks)
+    const pendingMarks = mySubjects.filter(s =>
+      mockData.marks.some(m => m.subjectId === s.id && !m.isPublished)
+    ).length;
+
+    return {
+      success: true,
+      data: {
+        myClasses: myClasses.length,
+        mySubjects: mySubjects.length,
+        totalStudents: myStudents.length,
+        pendingAttendance,
+        pendingMarks,
+      },
+    };
+  },
+
   async getMyClasses(facultyId: string): Promise<ApiResponse<Class[]>> {
     await sleep(200);
     const classes = mockData.classes.filter(c => c.facultyId === facultyId);
@@ -1116,6 +1148,30 @@ export const mockApi = {
     return { success: true, data: reports };
   },
 
+  async forgotPassword(data: { email: string }): Promise<ApiResponse<{ message: string }>> {
+    await sleep(300);
+    const user = mockData.students.find(s => s.email === data.email) ||
+                 mockData.faculty.find(f => f.email === data.email) ||
+                 mockData.admins.find(a => a.email === data.email);
+    if (!user) return { success: false, message: 'User not found' };
+    // In a real system, this would send a reset link via email
+    return { success: true, data: { message: 'Password reset link sent to your email' } };
+  },
+
+  async resetPassword(data: { token: string; password: string; confirmPassword: string }): Promise<ApiResponse<{ message: string }>> {
+    await sleep(300);
+    // Validate token and reset password
+    const assignment = mockData.facultyAssignments.find(a => a.id === data.token);
+    if (assignment) {
+      return { success: true, data: { message: 'Password has been reset successfully' } };
+    }
+    // Check if it's a simple token format
+    if (data.token.startsWith('reset-')) {
+      return { success: true, data: { message: 'Password has been reset successfully' } };
+    }
+    return { success: false, message: 'Invalid or expired reset token' };
+  },
+
   async getAcademicHistory(studentId: string): Promise<ApiResponse<{ attendance: AttendanceReport[]; marks: MarksReport[] }>> {
     await sleep(300);
     const attendanceResponse = await this.getMyAttendance(studentId);
@@ -1128,6 +1184,32 @@ export const mockApi = {
         marks: marksResponse.data || [],
       },
     };
+  },
+
+  // Faculty Assignment APIs
+  async getFacultyAssignments(): Promise<ApiResponse<FacultyAssignment[]>> {
+    await sleep(300);
+    return { success: true, data: mockData.facultyAssignments };
+  },
+
+  async assignFaculty(data: Omit<FacultyAssignment, 'id' | 'createdAt' | 'updatedAt'>): Promise<ApiResponse<FacultyAssignment>> {
+    await sleep(500);
+    const assignment: FacultyAssignment = {
+      id: generateId(),
+      ...data,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    mockData.facultyAssignments.push(assignment);
+    return { success: true, data: assignment };
+  },
+
+  async deleteFacultyAssignment(id: string): Promise<ApiResponse<void>> {
+    await sleep(300);
+    const index = mockData.facultyAssignments.findIndex(a => a.id === id);
+    if (index === -1) return { success: false, message: 'Assignment not found' };
+    mockData.facultyAssignments.splice(index, 1);
+    return { success: true };
   },
 };
 

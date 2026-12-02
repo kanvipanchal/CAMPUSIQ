@@ -3,7 +3,7 @@ import { cn } from '../../utils';
 
 interface BadgeProps {
   children: React.ReactNode;
-  variant?: 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'default';
+  variant?: 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'default' | 'secondary';
   size?: 'sm' | 'md' | 'lg';
   className?: string;
   dot?: boolean;
@@ -23,6 +23,7 @@ export const Badge = ({
     danger: 'bg-red-100 text-red-800',
     info: 'bg-cyan-100 text-cyan-800',
     default: 'bg-slate-100 text-slate-800',
+    secondary: 'bg-sky-100 text-sky-800',
   };
 
   const sizes = {
@@ -38,6 +39,7 @@ export const Badge = ({
     danger: 'bg-red-500',
     info: 'bg-cyan-500',
     default: 'bg-slate-500',
+    secondary: 'bg-sky-500',
   };
 
   return (

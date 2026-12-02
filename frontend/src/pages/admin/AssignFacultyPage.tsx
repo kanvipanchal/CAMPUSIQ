@@ -4,7 +4,7 @@ import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/Table';
+import { Table } from '../../components/ui/Table';
 import { Badge } from '../../components/ui/Badge';
 import { Modal, ModalHeader, ModalTitle, ModalDescription, ModalContent, ModalFooter } from '../../components/ui/Modal';
 import { Spinner } from '../../components/ui/Spinner';
@@ -119,17 +119,22 @@ export const AssignFacultyPage = () => {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value, type, checked } = e.target;
-    const newValue = type === 'checkbox' ? checked : value;
+    const { name, value, type } = e.target;
+    let newValue: string | number | boolean = value;
+
+    if (type === 'checkbox') {
+      newValue = (e.target as HTMLInputElement).checked;
+    }
+
     setFormData(prev => ({ ...prev, [name]: newValue }));
 
     if (errors[name as keyof AssignmentFormData]) {
       setErrors(prev => ({ ...prev, [name]: undefined }));
     }
 
-    const error = validateField(name as keyof AssignmentFormData, newValue as string);
-    if (error) {
-      setErrors(prev => ({ ...prev, [name]: error }));
+    const fieldError = validateField(name as keyof AssignmentFormData, newValue);
+    if (fieldError) {
+      setErrors(prev => ({ ...prev, [name]: fieldError }));
     }
   };
 
@@ -137,8 +142,8 @@ export const AssignFacultyPage = () => {
     const newErrors: Partial<Record<keyof AssignmentFormData, string>> = {};
 
     (Object.keys(formData) as Array<keyof AssignmentFormData>).forEach(key => {
-      const error = validateField(key, formData[key]);
-      if (error) newErrors[key] = error;
+      const fieldError = validateField(key, formData[key]);
+      if (fieldError) newErrors[key] = fieldError;
     });
 
     setErrors(newErrors);
@@ -160,7 +165,7 @@ export const AssignFacultyPage = () => {
         classId: formData.classId,
         subjectId: formData.subjectId,
         academicYear: formData.academicYear,
-        semester: formData.semester,
+        semester: Number(formData.semester),
         isClassTeacher: formData.isClassTeacher,
       });
 
@@ -184,6 +189,7 @@ export const AssignFacultyPage = () => {
       setIsSubmitting(false);
     }
   };
+
 
   const handleDelete = async () => {
     if (!deleteId) return;
@@ -234,7 +240,9 @@ export const AssignFacultyPage = () => {
           </div>
         </div>
         <Card className="animate-pulse">
-          <CardContent className="p-6 h-96" />
+          <CardContent className="p-6 h-96">
+            <div className="h-full w-full bg-slate-200 rounded"></div>
+          </CardContent>
         </Card>
       </div>
     );
@@ -275,84 +283,94 @@ export const AssignFacultyPage = () => {
               <p className="text-slate-500">Click "New Assignment" to assign a faculty member to a class and subject.</p>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Faculty</TableHead>
-                  <TableHead>Class</TableHead>
-                  <TableHead>Subject</TableHead>
-                  <TableHead>Academic Year</TableHead>
-                  <TableHead>Semester</TableHead>
-                  <TableHead>Role</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {assignments.map((assignment) => {
-                  const faculty = findFaculty(assignment.facultyId);
-                  const classItem = findClass(assignment.classId);
-                  const subject = findSubject(assignment.subjectId);
-
-                  return (
-                    <TableRow key={assignment.id} hover>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600 font-medium">
-                            {faculty ? getInitials(faculty.firstName, faculty.lastName) : '?'}
-                          </div>
-                          <div>
-                            <p className="font-medium text-slate-900">
-                              {faculty ? `${faculty.firstName} ${faculty.lastName}` : 'Unknown Faculty'}
-                            </p>
-                            <p className="text-xs text-slate-500">{faculty?.employeeId || assignment.facultyId}</p>
-                          </div>
+            <Table<FacultyAssignment>
+              columns={[
+                {
+                  key: 'faculty',
+                  header: 'Faculty',
+                  render: (assignment) => {
+                    const faculty = findFaculty(assignment.facultyId);
+                    return (
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center text-green-600 font-medium">
+                          {faculty ? getInitials(faculty.firstName, faculty.lastName) : '?'}
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        {classItem ? (
-                          <>
-                            <p className="font-medium text-slate-900">{classItem.name}</p>
-                            <p className="text-xs text-slate-500">{classItem.code}</p>
-                          </>
-                        ) : (
-                          <span className="text-slate-500">Unknown Class</span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        {subject ? (
-                          <>
-                            <p className="font-medium text-slate-900">{subject.name}</p>
-                            <p className="text-xs text-slate-500">{subject.code}</p>
-                          </>
-                        ) : (
-                          <span className="text-slate-500">Unknown Subject</span>
-                        )}
-                      </TableCell>
-                      <TableCell>{assignment.academicYear}</TableCell>
-                      <TableCell>
-                        <Badge variant="info">Sem {assignment.semester}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={assignment.isClassTeacher ? 'success' : 'secondary'}>
-                          {assignment.isClassTeacher ? 'Class Teacher' : 'Subject Teacher'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => { setDeleteId(assignment.id); }}
-                          aria-label="Remove assignment"
-                          className="text-red-500 hover:text-red-600 hover:bg-red-50"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+                        <div>
+                          <p className="font-medium text-slate-900">
+                            {faculty ? `${faculty.firstName} ${faculty.lastName}` : 'Unknown Faculty'}
+                          </p>
+                          <p className="text-xs text-slate-500">{faculty?.employeeId || assignment.facultyId}</p>
+                        </div>
+                      </div>
+                    );
+                  }
+                },
+                {
+                  key: 'class',
+                  header: 'Class',
+                  render: (assignment) => {
+                    const classItem = findClass(assignment.classId);
+                    return classItem ? (
+                      <>
+                        <p className="font-medium text-slate-900">{classItem.name}</p>
+                        <p className="text-xs text-slate-500">{classItem.code}</p>
+                      </>
+                    ) : (
+                      <span className="text-slate-500">Unknown Class</span>
+                    );
+                  }
+                },
+                {
+                  key: 'subject',
+                  header: 'Subject',
+                  render: (assignment) => {
+                    const subject = findSubject(assignment.subjectId);
+                    return subject ? (
+                      <>
+                        <p className="font-medium text-slate-900">{subject.name}</p>
+                        <p className="text-xs text-slate-500">{subject.code}</p>
+                      </>
+                    ) : (
+                      <span className="text-slate-500">Unknown Subject</span>
+                    );
+                  }
+                },
+                { key: 'academicYear', header: 'Academic Year' },
+                {
+                  key: 'semester',
+                  header: 'Semester',
+                  render: (assignment) => <Badge variant="info">Sem {assignment.semester}</Badge>
+                },
+                {
+                  key: 'role',
+                  header: 'Role',
+                  render: (assignment) => (
+                    <Badge variant={assignment.isClassTeacher ? 'success' : 'secondary'}>
+                      {assignment.isClassTeacher ? 'Class Teacher' : 'Subject Teacher'}
+                    </Badge>
+                  )
+                },
+                {
+                  key: 'actions',
+                  header: 'Actions',
+                  className: 'text-right',
+                  render: (assignment) => (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => { setDeleteId(assignment.id); }}
+                      aria-label="Remove assignment"
+                      className="text-red-500 hover:text-red-600 hover:bg-red-50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  )
+                }
+              ]}
+              data={assignments}
+              keyExtractor={(a) => a.id}
+              hoverable
+            />
           )}
         </CardContent>
       </Card>
@@ -469,7 +487,7 @@ export const AssignFacultyPage = () => {
           <Button variant="secondary" onClick={() => setDeleteId(null)}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={handleDelete} isLoading={isDeleting}>
+          <Button variant="danger" onClick={handleDelete} isLoading={isDeleting}>
             Remove Assignment
           </Button>
         </ModalFooter>

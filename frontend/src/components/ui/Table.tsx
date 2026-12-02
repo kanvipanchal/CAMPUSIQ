@@ -1,4 +1,5 @@
-import React, { ReactNode } from 'react';
+import React from 'react';
+import type { ReactNode } from 'react';
 import { cn } from '../../utils';
 
 interface Column<T> {
@@ -32,6 +33,32 @@ interface TableProps<T> {
   onSort?: (key: string) => void;
 }
 
+export const TableHeader = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <thead className={cn('bg-slate-50 border-b border-slate-200', className)}>{children}</thead>
+);
+
+export const TableBody = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <tbody className={cn('divide-y divide-slate-200', className)}>{children}</tbody>
+);
+
+export const TableRow = ({ children, className, onClick }: { children: React.ReactNode; className?: string; onClick?: () => void }) => (
+  <tr className={cn('transition-colors duration-150', onClick && 'cursor-pointer hover:bg-slate-50', className)} onClick={onClick}>{children}</tr>
+);
+
+export const TableHead = ({ children, className, onClick, width }: { children: React.ReactNode; className?: string; onClick?: () => void; width?: string }) => (
+  <th scope="col" className={cn('px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider', className)} style={{ width }} onClick={onClick}>
+    {children}
+  </th>
+);
+
+export const TableCell = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <td className={cn('px-4 py-3 text-sm text-slate-700', className)}>{children}</td>
+);
+
+export const TableFooter = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <tfoot className={cn('bg-slate-50 border-t border-slate-200', className)}>{children}</tfoot>
+);
+
 export function Table<T>({
   columns,
   data,
@@ -53,8 +80,8 @@ export function Table<T>({
     }
   };
 
-  const SortIcon = ({ key }: { key: string }) => {
-    if (sortConfig?.key !== key) {
+  const SortIcon = ({ colKey }: { colKey: string }) => {
+    if (sortConfig?.key !== colKey) {
       return (
         <svg className="w-4 h-4 text-slate-400 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
@@ -136,7 +163,7 @@ export function Table<T>({
               >
                 <div className="flex items-center gap-1">
                   {column.header}
-                  {onSort && column.render && <SortIcon key={column.key} />}
+                  {onSort && column.render && <SortIcon colKey={column.key} />}
                 </div>
               </th>
             ))}

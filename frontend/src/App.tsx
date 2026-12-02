@@ -1,122 +1,120 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './contexts/AuthContext';
+import { MainLayout } from './components/layout/MainLayout';
+import { ProtectedRoute, AdminRoute, FacultyRoute, StudentRoute, GuestRoute } from './components/layout/ProtectedRoute';
+
+// Auth Pages
+import { LoginPage } from './pages/auth/LoginPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+
+// Admin Pages
+import { DashboardPage as AdminDashboardPage } from './pages/admin/DashboardPage';
+import { RegisterStudentPage } from './pages/admin/RegisterStudentPage';
+import { RegisterFacultyPage } from './pages/admin/RegisterFacultyPage';
+import { ManageStudentsPage } from './pages/admin/ManageStudentsPage';
+import { ManageFacultyPage } from './pages/admin/ManageFacultyPage';
+import { AssignFacultyPage } from './pages/admin/AssignFacultyPage';
+import { ManageMarksPage } from './pages/admin/ManageMarksPage';
+import { AttendanceReportsPage } from './pages/admin/AttendanceReportsPage';
+import { MarksReportsPage } from './pages/admin/MarksReportsPage';
+
+// Faculty Pages
+import { DashboardPage as FacultyDashboardPage } from './pages/faculty/DashboardPage';
+import { MyClassesPage } from './pages/faculty/MyClassesPage';
+import { MySubjectsPage } from './pages/faculty/MySubjectsPage';
+import { StudentListPage } from './pages/faculty/StudentListPage';
+import { MarkAttendancePage } from './pages/faculty/MarkAttendancePage';
+import { AttendanceHistoryPage } from './pages/faculty/AttendanceHistoryPage';
+import { EnterMarksPage } from './pages/faculty/EnterMarksPage';
+import { MarksHistoryPage } from './pages/faculty/MarksHistoryPage';
+
+// Student Pages
+import { DashboardPage as StudentDashboardPage } from './pages/student/DashboardPage';
+import { ProfilePage } from './pages/student/ProfilePage';
+import { ClassSubjectsPage } from './pages/student/ClassSubjectsPage';
+import { FacultyPage } from './pages/student/FacultyPage';
+import { AttendancePage } from './pages/student/AttendancePage';
+import { MarksPage } from './pages/student/MarksPage';
+import { AcademicHistoryPage } from './pages/student/AcademicHistoryPage';
+
+import './index.css';
 
 function App() {
-  const [count, setCount] = useState(0)
-
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          {/* Public routes */}
+          <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
+          <Route path="/forgot-password" element={<GuestRoute><ForgotPasswordPage /></GuestRoute>} />
 
-      <div className="ticks"></div>
+          {/* Admin Routes */}
+          <Route
+            path="/admin/*"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                <MainLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="/admin/dashboard" replace />} />
+            <Route path="dashboard" element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
+            <Route path="register-student" element={<AdminRoute><RegisterStudentPage /></AdminRoute>} />
+            <Route path="register-faculty" element={<AdminRoute><RegisterFacultyPage /></AdminRoute>} />
+            <Route path="manage-students" element={<AdminRoute><ManageStudentsPage /></AdminRoute>} />
+            <Route path="manage-faculty" element={<AdminRoute><ManageFacultyPage /></AdminRoute>} />
+            <Route path="assign-faculty" element={<AdminRoute><AssignFacultyPage /></AdminRoute>} />
+            <Route path="manage-marks" element={<AdminRoute><ManageMarksPage /></AdminRoute>} />
+            <Route path="attendance-reports" element={<AdminRoute><AttendanceReportsPage /></AdminRoute>} />
+            <Route path="marks-reports" element={<AdminRoute><MarksReportsPage /></AdminRoute>} />
+          </Route>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          {/* Faculty Routes */}
+          <Route
+            path="/faculty/*"
+            element={
+              <ProtectedRoute allowedRoles={['FACULTY']}>
+                <MainLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="/faculty/dashboard" replace />} />
+            <Route path="dashboard" element={<FacultyRoute><FacultyDashboardPage /></FacultyRoute>} />
+            <Route path="my-classes" element={<FacultyRoute><MyClassesPage /></FacultyRoute>} />
+            <Route path="my-subjects" element={<FacultyRoute><MySubjectsPage /></FacultyRoute>} />
+            <Route path="students" element={<FacultyRoute><StudentListPage /></FacultyRoute>} />
+            <Route path="mark-attendance" element={<FacultyRoute><MarkAttendancePage /></FacultyRoute>} />
+            <Route path="attendance-history" element={<FacultyRoute><AttendanceHistoryPage /></FacultyRoute>} />
+            <Route path="enter-marks" element={<FacultyRoute><EnterMarksPage /></FacultyRoute>} />
+            <Route path="marks-history" element={<FacultyRoute><MarksHistoryPage /></FacultyRoute>} />
+          </Route>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+          {/* Student Routes */}
+          <Route
+            path="/student/*"
+            element={
+              <ProtectedRoute allowedRoles={['STUDENT']}>
+                <MainLayout />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<Navigate to="/student/dashboard" replace />} />
+            <Route path="dashboard" element={<StudentRoute><StudentDashboardPage /></StudentRoute>} />
+            <Route path="profile" element={<StudentRoute><ProfilePage /></StudentRoute>} />
+            <Route path="class-subjects" element={<StudentRoute><ClassSubjectsPage /></StudentRoute>} />
+            <Route path="faculty" element={<StudentRoute><FacultyPage /></StudentRoute>} />
+            <Route path="attendance" element={<StudentRoute><AttendancePage /></StudentRoute>} />
+            <Route path="marks" element={<StudentRoute><MarksPage /></StudentRoute>} />
+            <Route path="academic-history" element={<StudentRoute><AcademicHistoryPage /></StudentRoute>} />
+          </Route>
+
+          {/* Default redirect */}
+          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
 }
 
-export default App
+export default App;

@@ -1,0 +1,8 @@
+database -  CONNECT CAMPUSIQ/123456789AJ@localhost:1521/freepdb1
+
+backend - mvn clean install
+	mvn spring-boot:run
+
+frontend - npx tsc --noEmit
+	npm run build 
+	

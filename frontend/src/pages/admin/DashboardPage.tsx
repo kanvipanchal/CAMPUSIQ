@@ -18,7 +18,7 @@ import {
   CheckCircle,
   AlertTriangle,
 } from 'lucide-react';
-import { formatRelativeTime, getInitials, getRoleBadgeColor } from '../../utils';
+import { cn, formatRelativeTime, getInitials, getRoleBadgeColor } from '../../utils';
 import type { Student, Faculty } from '../../types';
 
 interface StatCardProps {
@@ -78,8 +78,7 @@ const StatCard = ({ title, value, icon, trend, trendUp, color, link }: StatCardP
         )}
       </CardContent>
     </Card>
-  };
-};
+  )};
 
 const RecentActivity = ({ activities }: { activities: Array<{ id: string; type: string; title: string; description: string; timestamp: string }> }) => {
   const getActivityIcon = (type: string) => {
@@ -95,7 +94,7 @@ const RecentActivity = ({ activities }: { activities: Array<{ id: string; type: 
       default:
         return <Clock className="w-4 h-4 text-slate-500" />;
     }
-  };
+};
 
   return (
     <Card>
@@ -128,7 +127,7 @@ const RecentActivity = ({ activities }: { activities: Array<{ id: string; type: 
   );
 };
 
-export const AdminDashboardPage = () => {
+export const DashboardPage = () => {
   const { user } = useAuth();
   const { info } = useToast();
   const [stats, setStats] = useState<{

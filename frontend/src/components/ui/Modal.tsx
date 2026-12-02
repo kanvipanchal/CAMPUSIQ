@@ -1,4 +1,5 @@
-import React, { ReactNode, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import type { ReactNode } from 'react';
 import { cn } from '../../utils';
 import { X } from 'lucide-react';
 
@@ -14,6 +15,26 @@ interface ModalProps {
   closeOnEscape?: boolean;
   className?: string;
 }
+
+export const ModalHeader = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <div className={cn('flex items-start justify-between p-6 border-b border-slate-200', className)}>{children}</div>
+);
+
+export const ModalTitle = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <h2 className={cn('text-lg font-semibold text-slate-900', className)}>{children}</h2>
+);
+
+export const ModalDescription = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <p className={cn('mt-1 text-sm text-slate-500', className)}>{children}</p>
+);
+
+export const ModalContent = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <div className={cn('p-6 max-h-[70vh] overflow-y-auto', className)}>{children}</div>
+);
+
+export const ModalFooter = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <div className={cn('flex items-center justify-end gap-3 p-6 border-t border-slate-200', className)}>{children}</div>
+);
 
 export const Modal = ({
   isOpen,

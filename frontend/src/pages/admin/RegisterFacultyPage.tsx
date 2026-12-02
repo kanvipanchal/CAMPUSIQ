@@ -24,8 +24,7 @@ interface FormData {
   department: string;
   designation: string;
   qualification: string;
-  experience: number;
-  specialization: string;
+  experience: string;
   dateOfJoining: string;
   salary: string;
   panNumber: string;
@@ -50,8 +49,7 @@ const initialFormData: FormData = {
   department: '',
   designation: '',
   qualification: '',
-  experience: 0,
-  specialization: '',
+  experience: '',
   dateOfJoining: '',
   salary: '',
   panNumber: '',
@@ -133,38 +131,38 @@ export const RegisterFacultyPage = () => {
         break;
       case 'employeeId':
         if (!value.trim()) return 'Employee ID is required';
-        break.
+        break;
       case 'department':
         if (!value.trim()) return 'Department is required';
-        break.
+        break;
       case 'designation':
         if (!value.trim()) return 'Designation is required';
-        break.
+        break;
       case 'qualification':
         if (!value.trim()) return 'Qualification is required';
-        break.
+        break;
       case 'experience':
-        if (!value || parseInt(value) < 0 || parseInt(value) > 50) return 'Experience must be between 0-50 years';
-        break.
+        if (!value.trim() || parseInt(value) < 0 || parseInt(value) > 50) return 'Experience must be between 0-50 years';
+        break;
       case 'dateOfJoining':
         if (value) {
           const doj = new Date(value);
           const today = new Date();
           if (doj > today) return 'Date of joining cannot be in the future';
         }
-        break.
+        break;
       case 'phone':
         if (value && !/^[6-9]\d{9}$/.test(value)) return 'Invalid phone number (10 digits starting with 6-9)';
-        break.
+        break;
       case 'panNumber':
         if (value && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(value)) return 'Invalid PAN format (e.g., ABCDE1234F)';
-        break.
+        break;
       case 'aadharNumber':
         if (value && !/^\d{12}$/.test(value)) return 'Aadhar must be 12 digits';
-        break.
+        break;
       case 'salary':
         if (value && (parseFloat(value) < 0 || parseFloat(value) > 10000000)) return 'Salary must be between 0-1,00,00,000';
-        break.
+        break;
       case 'dateOfBirth':
         if (value) {
           const dob = new Date(value);
@@ -172,7 +170,7 @@ export const RegisterFacultyPage = () => {
           const age = today.getFullYear() - dob.getFullYear();
           if (age < 22 || age > 70) return 'Age must be between 22-70';
         }
-        break.
+        break;
     }
     return undefined;
   };
@@ -235,8 +233,7 @@ export const RegisterFacultyPage = () => {
         department: formData.department,
         designation: formData.designation,
         qualification: formData.qualification,
-        experience: formData.experience,
-        specialization: formData.specialization || undefined,
+        experience: parseInt(formData.experience) || 0,
         dateOfJoining: formData.dateOfJoining || undefined,
         salary: formData.salary ? parseFloat(formData.salary) : undefined,
         panNumber: formData.panNumber || undefined,
@@ -263,18 +260,16 @@ export const RegisterFacultyPage = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 animate-fadeIn">
+    <form onSubmit={handleSubmit} className="max-w-4xl mx-auto space-y-6 animate-fadeIn" noValidate>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Register Faculty</h1>
           <p className="text-slate-500 mt-1">Add a new faculty member to the system</p>
         </div>
-        <Button variant="outline" asChild>
-          <a href="/admin/manage-faculty">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Faculty
-          </a>
+        <Button variant="outline" onClick={() => navigate('/admin/manage-faculty')}>
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back to Faculty
         </Button>
       </div>
 
@@ -284,323 +279,310 @@ export const RegisterFacultyPage = () => {
           <CardTitle>Personal Information</CardTitle>
           <CardDescription>Enter the faculty member's personal details</CardDescription>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input
-                label="First Name *"
-                name="firstName"
-                value={formData.firstName}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                error={errors.firstName}
-                placeholder="Enter first name"
-                required
-              />
-              <Input
-                label="Last Name *"
-                name="lastName"
-                value={formData.lastName}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                error={errors.lastName}
-                placeholder="Enter last name"
-                required
-              />
-            </div>
+        <CardContent className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              label="First Name *"
+              name="firstName"
+              value={formData.firstName}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.firstName}
+              placeholder="Enter first name"
+              required
+            />
+            <Input
+              label="Last Name *"
+              name="lastName"
+              value={formData.lastName}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.lastName}
+              placeholder="Enter last name"
+              required
+            />
+          </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input
-                label="Email Address *"
-                name="email"
-                type="email"
-                value={formData.email}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                error={errors.email}
-                placeholder="faculty@campusiq.edu"
-                required
-              />
-              <Input
-                label="Phone Number"
-                name="phone"
-                value={formData.phone}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                error={errors.phone}
-                placeholder="9876543210"
-              />
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              label="Email Address *"
+              name="email"
+              type="email"
+              value={formData.email}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.email}
+              placeholder="faculty@campusiq.edu"
+              required
+            />
+            <Input
+              label="Phone Number"
+              name="phone"
+              value={formData.phone}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.phone}
+              placeholder="9876543210"
+            />
+          </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input
-                label="Date of Birth"
-                name="dateOfBirth"
-                type="date"
-                value={formData.dateOfBirth}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                error={errors.dateOfBirth}
-                max={new Date().toISOString().split('T')[0]}
-              />
-              <Select
-                label="Gender *"
-                name="gender"
-                value={formData.gender}
-                onChange={handleChange}
-                onBlur={handleBlur}
-                error={errors.gender}
-                options={genders.map(g => ({ value: g, label: g.charAt(0) + g.slice(1).toLowerCase() }))}
-                placeholder="Select gender"
-              />
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              label="Date of Birth"
+              name="dateOfBirth"
+              type="date"
+              value={formData.dateOfBirth}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.dateOfBirth}
+              max={new Date().toISOString().split('T')[0]}
+            />
+            <Select
+              label="Gender *"
+              name="gender"
+              value={formData.gender}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.gender}
+              options={genders.map(g => ({ value: g, label: g.charAt(0) + g.slice(1).toLowerCase() }))}
+              placeholder="Select gender"
+            />
+          </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Input
-                label="Address"
-                name="address"
-                value={formData.address}
-                onChange={handleChange}
-                placeholder="Enter full address"
-              />
-            </div>
-          </CardContent>
-        </Card>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              label="Address"
+              name="address"
+              value={formData.address}
+              onChange={handleChange}
+              placeholder="Enter full address"
+            />
+          </div>
+        </CardContent>
+      </Card>
 
-        {/* Professional Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Professional Information</CardTitle>
-            <CardDescription>Enter the faculty member's professional details</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Input
-                  label="Employee ID *"
-                  name="employeeId"
-                  value={formData.employeeId}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  error={errors.employeeId}
-                  placeholder="e.g., FAC001"
-                  required
-                />
-                <Select
-                  label="Department *"
-                  name="department"
-                  value={formData.department}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  error={errors.department}
-                  options={departments.map(d => ({ value: d, label: d }))}
-                  placeholder="Select department"
-                />
-              </div>
+      {/* Professional Information */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Professional Information</CardTitle>
+          <CardDescription>Enter the faculty member's professional details</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              label="Employee ID *"
+              name="employeeId"
+              value={formData.employeeId}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.employeeId}
+              placeholder="e.g., FAC001"
+              required
+            />
+            <Select
+              label="Department *"
+              name="department"
+              value={formData.department}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.department}
+              options={departments.map(d => ({ value: d, label: d }))}
+              placeholder="Select department"
+            />
+          </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Select
-                  label="Designation *"
-                  name="designation"
-                  value={formData.designation}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  error={errors.designation}
-                  options={designations.map(d => ({ value: d, label: d }))}
-                  placeholder="Select designation"
-                />
-                <Select
-                  label="Qualification *"
-                  name="qualification"
-                  value={formData.qualification}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  error={errors.qualification}
-                  options={qualifications.map(q => ({ value: q, label: q }))}
-                  placeholder="Select qualification"
-                />
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Select
+              label="Designation *"
+              name="designation"
+              value={formData.designation}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.designation}
+              options={designations.map(d => ({ value: d, label: d }))}
+              placeholder="Select designation"
+            />
+            <Select
+              label="Qualification *"
+              name="qualification"
+              value={formData.qualification}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.qualification}
+              options={qualifications.map(q => ({ value: q, label: q }))}
+              placeholder="Select qualification"
+            />
+          </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Input
-                  label="Experience (Years) *"
-                  name="experience"
-                  type="number"
-                  value={formData.experience}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  error={errors.experience}
-                  placeholder="0"
-                  min={0}
-                  max={50}
-                />
-                <Input
-                  label="Specialization"
-                  name="specialization"
-                  value={formData.specialization}
-                  onChange={handleChange}
-                  placeholder="e.g., Machine Learning, Data Structures"
-                />
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              label="Experience (Years) *"
+              name="experience"
+              type="number"
+              value={formData.experience}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.experience}
+              placeholder="0"
+              min={0}
+              max={50}
+            />
+          </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Input
-                  label="Date of Joining"
-                  name="dateOfJoining"
-                  type="date"
-                  value={formData.dateOfJoining}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  error={errors.dateOfJoining}
-                  max={new Date().toISOString().split('T')[0]}
-                />
-                <Input
-                  label="Salary (INR)"
-                  name="salary"
-                  type="number"
-                  value={formData.salary}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
-                  error={errors.salary}
-                  placeholder="e.g., 800000"
-                  min={0}
-                  step={1000}
-                />
-              </div>
-            </CardContent>
-          </Card>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              label="Date of Joining"
+              name="dateOfJoining"
+              type="date"
+              value={formData.dateOfJoining}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.dateOfJoining}
+              max={new Date().toISOString().split('T')[0]}
+            />
+            <Input
+              label="Salary (INR)"
+              name="salary"
+              type="number"
+              value={formData.salary}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.salary}
+              placeholder="e.g., 800000"
+              min={0}
+              step={1000}
+            />
+          </div>
+        </CardContent>
+      </Card>
 
-          {/* Documents & Banking Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Documents & Banking Information</CardTitle>
-              <CardDescription>Enter official documents and banking details (optional)</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Input
-                    label="PAN Number"
-                    name="panNumber"
-                    value={formData.panNumber}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    error={errors.panNumber}
-                    placeholder="ABCDE1234F"
-                    maxLength={10}
-                  />
-                  <Input
-                    label="Aadhar Number"
-                    name="aadharNumber"
-                    value={formData.aadharNumber}
-                    onChange={handleChange}
-                    onBlur={handleBlur}
-                    error={errors.aadharNumber}
-                    placeholder="123456789012"
-                    maxLength={12}
-                  />
-                </div>
+      {/* Documents & Banking Information */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Documents & Banking Information</CardTitle>
+          <CardDescription>Enter official documents and banking details (optional)</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              label="PAN Number"
+              name="panNumber"
+              value={formData.panNumber}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.panNumber}
+              placeholder="ABCDE1234F"
+              maxLength={10}
+            />
+            <Input
+              label="Aadhar Number"
+              name="aadharNumber"
+              value={formData.aadharNumber}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.aadharNumber}
+              placeholder="123456789012"
+              maxLength={12}
+            />
+          </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Input
-                    label="Bank Account Number"
-                    name="bankAccountNumber"
-                    value={formData.bankAccountNumber}
-                    onChange={handleChange}
-                    placeholder="Bank account number"
-                  />
-                  <Input
-                    label="IFSC Code"
-                    name="ifscCode"
-                    value={formData.ifscCode}
-                    onChange={handleChange}
-                    placeholder="IFSC code"
-                    maxLength={11}
-                  />
-                </div>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              label="Bank Account Number"
+              name="bankAccountNumber"
+              value={formData.bankAccountNumber}
+              onChange={handleChange}
+              placeholder="Bank account number"
+            />
+            <Input
+              label="IFSC Code"
+              name="ifscCode"
+              value={formData.ifscCode}
+              onChange={handleChange}
+              placeholder="IFSC code"
+              maxLength={11}
+            />
+          </div>
+        </CardContent>
+      </Card>
 
-            {/* Medical & Emergency Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Medical & Emergency Information</CardTitle>
-                <CardDescription>Enter medical and emergency contact details (optional)</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <Select
-                      label="Blood Group"
-                      name="bloodGroup"
-                      value={formData.bloodGroup}
-                      onChange={handleChange}
-                      options={bloodGroups.map(b => ({ value: b, label: b }))}
-                      placeholder="Select blood group"
-                    />
-                    <Input
-                      label="Emergency Contact"
-                      name="emergencyContact"
-                      value={formData.emergencyContact}
-                      onChange={handleChange}
-                      placeholder="Emergency contact name & phone"
-                    />
-                  </div>
-                </CardContent>
-              </Card>
+      {/* Medical & Emergency Information */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Medical & Emergency Information</CardTitle>
+          <CardDescription>Enter medical and emergency contact details (optional)</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Select
+              label="Blood Group"
+              name="bloodGroup"
+              value={formData.bloodGroup}
+              onChange={handleChange}
+              options={bloodGroups.map(b => ({ value: b, label: b }))}
+              placeholder="Select blood group"
+            />
+            <Input
+              label="Emergency Contact"
+              name="emergencyContact"
+              value={formData.emergencyContact}
+              onChange={handleChange}
+              placeholder="Emergency contact name & phone"
+            />
+          </div>
+        </CardContent>
+      </Card>
 
-              {/* Account Credentials */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Account Credentials</CardTitle>
-                  <CardDescription>Set up the faculty member's login credentials</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <form onSubmit={handleSubmit} className="space-y-6" noValidate>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <Input
-                        label="Password *"
-                        name="password"
-                        type="password"
-                        value={formData.password}
-                        onChange={handleChange}
-                        onBlur={handleBlur}
-                        error={errors.password}
-                        placeholder="Enter password (min 8 chars)"
-                        required
-                      />
-                      <Input
-                        label="Confirm Password *"
-                        name="confirmPassword"
-                        type="password"
-                        value={formData.confirmPassword}
-                        onChange={handleChange}
-                        onBlur={handleBlur}
-                        error={errors.confirmPassword}
-                        placeholder="Confirm password"
-                        required
-                      />
-                    </div>
+      {/* Account Credentials */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Account Credentials</CardTitle>
+          <CardDescription>Set up the faculty member's login credentials</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Input
+              label="Password *"
+              name="password"
+              type="password"
+              value={formData.password}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.password}
+              placeholder="Enter password (min 8 chars)"
+              required
+            />
+            <Input
+              label="Confirm Password *"
+              name="confirmPassword"
+              type="password"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              onBlur={handleBlur}
+              error={errors.confirmPassword}
+              placeholder="Confirm password"
+              required
+            />
+          </div>
 
-                    <div className="p-4 bg-slate-50 rounded-lg">
-                      <p className="text-sm text-slate-600">
-                        <strong>Note:</strong> The faculty member will use their email and this password to log in.
-                        Please share credentials securely.
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
+          <div className="p-4 bg-slate-50 rounded-lg">
+            <p className="text-sm text-slate-600">
+              <strong>Note:</strong> The faculty member will use their email and this password to log in.
+              Please share credentials securely.
+            </p>
+          </div>
+        </CardContent>
+      </Card>
 
-                {/* Form Actions */}
-                <div className="flex justify-end gap-4">
-                  <Button variant="secondary" type="button" onClick={() => navigate('/admin/manage-faculty')}>
-                    Cancel
-                  </Button>
-                  <Button variant="primary" type="submit" isLoading={isLoading} form={undefined}>
-                    <Loader2 className="w-4 h-4" />
-                    Register Faculty
-                  </Button>
-                </div>
-              </form>
-            </div>
-          );
+      {/* Form Actions */}
+      <div className="flex justify-end gap-4">
+        <Button variant="secondary" type="button" onClick={() => navigate('/admin/manage-faculty')}>
+          Cancel
+        </Button>
+        <Button variant="primary" type="submit" isLoading={isLoading}>
+          <Loader2 className="w-4 h-4" />
+          Register Faculty
+        </Button>
+      </div>
+    </form>
+  );}

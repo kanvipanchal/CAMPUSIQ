@@ -3,8 +3,9 @@ import { mockApi } from '../../services/mockApi';
 import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
+import { Input } from '../../components/ui/Input';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/Table';
+import { Table } from '../../components/ui/Table';
 import { Badge } from '../../components/ui/Badge';
 import { Spinner } from '../../components/ui/Spinner';
 import { Download, Filter, BarChart2, Calendar, Users, AlertTriangle } from 'lucide-react';
@@ -71,21 +72,15 @@ export const AttendanceReportsPage = () => {
   const fetchReport = useCallback(async () => {
     setIsLoading(true);
     try {
-      const params: QueryParams = {
-        page: 1,
-        limit: 1000,
-        filters: {
-          classId: filters.classId || undefined,
-          subjectId: filters.subjectId || undefined,
-          academicYear: filters.academicYear || undefined,
-          semester: filters.semester ? parseInt(filters.semester) : undefined,
-          startDate: filters.startDate || undefined,
-          endDate: filters.endDate || undefined,
-        },
+      const attendanceReportParams = {
+        classId: filters.classId || undefined,
+        subjectId: filters.subjectId || undefined,
+        startDate: filters.startDate || undefined,
+        endDate: filters.endDate || undefined,
       };
 
       const [reportRes, classesRes, subjectsRes] = await Promise.all([
-        mockApi.getAttendanceReport(params),
+        mockApi.getAttendanceReport(attendanceReportParams),
         mockApi.getClasses({ limit: 100, filters: { isActive: true } }),
         mockApi.getSubjects({ limit: 200, filters: { isActive: true } }),
       ]);
@@ -110,29 +105,87 @@ export const AttendanceReportsPage = () => {
     fetchReport();
   }, [fetchReport]);
 
-  const handleFilterChange = (key: string, value: string) => {
+  const handleFilterChange = (key: keyof typeof filters, value: string) => {
     setFilters(prev => ({ ...prev, [key]: value }));
   };
 
   const handleExport = async (type: 'csv' | 'pdf') => {
     try {
-      const response = await mockApi.exportAttendanceReport({
-        ...filters,
-        format: type,
-      });
+      // Use getAttendanceReport to get data, then export using utility
+      const params: QueryParams = {
+        page: 1,
+        limit: 1000,
+        filters: {
+          classId: filters.classId || '',
+          subjectId: filters.subjectId || '',
+          academicYear: filters.academicYear || '',
+          semester: filters.semester ? parseInt(filters.semester) : 0,
+          startDate: filters.startDate || '',
+          endDate: filters.endDate || '',
+        },
+      };
+
+      const response = await mockApi.getAttendanceReport(params);
 
       if (response.success && response.data) {
-        // Create download link
-        const blob = new Blob([response.data], { type: type === 'csv' ? 'text/csv' : 'application/pdf' });
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `attendance-report-${new Date().toISOString().split('T')[0]}.${type}`;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-        success('Exported', `Attendance report exported as ${type.toUpperCase()}`);
+        // Convert to CSV
+        const { exportToCSV } = await import('../../utils');
+        let csvData = '';
+        let filename = '';
+
+        if (activeTab === 'student-wise' && reportData) {
+          csvData = exportToCSV(reportData.studentWise.map(s => ({
+            'Student Name': s.studentName,
+            'Student ID': s.studentIdNumber,
+            'Class': s.className,
+            'Total Classes': s.totalClasses,
+            'Attended': s.attendedClasses,
+            'Percentage': `${s.percentage.toFixed(1)}%`,
+            'Status': s.percentage >= 75 ? 'Good (≥75%)' : s.percentage >= 60 ? 'Warning (60-74%)' : 'Critical (<60%)'
+          })));
+          filename = `attendance-report-student-wise-${new Date().toISOString().split('T')[0]}.csv`;
+        } else if (activeTab === 'class-wise' && reportData) {
+          csvData = exportToCSV(reportData.classWise.map(c => ({
+            'Class Name': c.className,
+            'Class Code': c.classCode,
+            'Total Students': c.totalStudents,
+            'Total Sessions': c.totalSessions,
+            'Average Attendance': `${c.averageAttendance.toFixed(1)}%`,
+            'Low Attendance Students': c.lowAttendanceStudents
+          })));
+          filename = `attendance-report-class-wise-${new Date().toISOString().split('T')[0]}.csv`;
+        } else if (activeTab === 'subject-wise' && reportData) {
+          csvData = exportToCSV(reportData.subjectWise.map(s => ({
+            'Subject Name': s.subjectName,
+            'Subject Code': s.subjectCode,
+            'Total Sessions': s.totalSessions,
+            'Average Attendance': `${s.averageAttendance.toFixed(1)}%`,
+            'Status': s.averageAttendance >= 75 ? 'Good' : s.averageAttendance >= 60 ? 'Warning' : 'Critical'
+          })));
+          filename = `attendance-report-subject-wise-${new Date().toISOString().split('T')[0]}.csv`;
+        } else if (reportData) {
+          csvData = exportToCSV(reportData.monthlyTrend.map(m => ({
+            'Month': m.month,
+            'Present': m.present,
+            'Absent': m.absent,
+            'Total': m.present + m.absent,
+            'Percentage': `${m.percentage.toFixed(1)}%`
+          })));
+          filename = `attendance-report-trends-${new Date().toISOString().split('T')[0]}.csv`;
+        }
+
+        if (csvData) {
+          const blob = new Blob([csvData], { type: 'text/csv' });
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          window.URL.revokeObjectURL(url);
+          document.body.removeChild(a);
+          success('Exported', `Attendance report exported as CSV`);
+        }
       } else {
         error('Error', response.message || 'Failed to export report');
       }
@@ -330,7 +383,7 @@ export const AttendanceReportsPage = () => {
             <CardContent className="p-6">
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-sm font-medium text-slate-500">Low Attendance (<75%)</p>
+                  <p className="text-sm font-medium text-slate-500">Low Attendance (&lt;75%)</p>
                   <p className="mt-2 text-3xl font-bold text-red-600">{reportData.summary.lowAttendanceCount}</p>
                 </div>
                 <div className="p-3 bg-red-100 rounded-xl text-red-600">
@@ -436,7 +489,8 @@ export const AttendanceReportsPage = () => {
                             ))
                           )}
                         </div>
-                      </CardContent                    </Card>
+                      </CardContent>
+                      </Card>
                   </div>
 
                   {/* Monthly Trend */}
@@ -449,30 +503,18 @@ export const AttendanceReportsPage = () => {
                         <p className="text-center text-slate-500 py-8">No trend data available</p>
                       ) : (
                         <div className="overflow-x-auto">
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>Month</TableHead>
-                                <TableHead className="text-right">Present</TableHead>
-                                <TableHead className="text-right">Absent</TableHead>
-                                <TableHead className="text-right">Total</TableHead>
-                                <TableHead className="text-right">Percentage</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {reportData.monthlyTrend.map((month) => (
-                                <TableRow key={month.month}>
-                                  <TableCell className="font-medium">{month.month}</TableCell>
-                                  <TableCell className="text-right text-green-600 font-medium">{month.present}</TableCell>
-                                  <TableCell className="text-right text-red-600 font-medium">{month.absent}</TableCell>
-                                  <TableCell className="text-right">{month.present + month.absent}</TableCell>
-                                  <TableCell className="text-right font-bold">
-                                    {month.percentage.toFixed(1)}%
-                                  </TableCell>
-                                </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
+                          <Table<typeof reportData.monthlyTrend[0]>
+                            columns={[
+                              { key: 'month', header: 'Month', className: 'font-medium' },
+                              { key: 'present', header: 'Present', className: 'text-right text-green-600 font-medium' },
+                              { key: 'absent', header: 'Absent', className: 'text-right text-red-600 font-medium' },
+                              { key: 'total', header: 'Total', className: 'text-right', render: (row) => row.present + row.absent },
+                              { key: 'percentage', header: 'Percentage', className: 'text-right font-bold', render: (row) => `${row.percentage.toFixed(1)}%` }
+                            ]}
+                            data={reportData.monthlyTrend}
+                            keyExtractor={(m) => m.month}
+                            hoverable
+                          />
                         </div>
                       )}
                     </CardContent>
@@ -484,36 +526,19 @@ export const AttendanceReportsPage = () => {
               {activeTab === 'class-wise' && (
                 <div className="p-6">
                   <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Class</TableHead>
-                          <TableHead>Code</TableHead>
-                          <TableHead className="text-right">Students</TableHead>
-                          <TableHead className="text-right">Sessions</TableHead>
-                          <TableHead className="text-right">Avg Attendance</TableHead>
-                          <TableHead className="text-right">Low Attendance</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {reportData.classWise.map((cls) => (
-                          <TableRow key={cls.classId} hover>
-                            <TableCell className="font-medium">{cls.className}</TableCell>
-                            <TableCell><code className="bg-slate-100 px-2 py-0.5 rounded text-sm">{cls.classCode}</code></TableCell>
-                            <TableCell className="text-right">{cls.totalStudents}</TableCell>
-                            <TableCell className="text-right">{cls.totalSessions}</TableCell>
-                            <TableCell className="text-right font-bold">
-                              {cls.averageAttendance.toFixed(1)}%
-                            </TableCell>
-                            <TableCell className="text-right">
-                              <Badge variant={cls.lowAttendanceStudents > 0 ? 'danger' : 'success'}>
-                                {cls.lowAttendanceStudents}
-                              </Badge>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                    <Table<typeof reportData.classWise[0]>
+                      columns={[
+                        { key: 'className', header: 'Class', className: 'font-medium' },
+                        { key: 'classCode', header: 'Code', render: (cls) => <code className="bg-slate-100 px-2 py-0.5 rounded text-sm">{cls.classCode}</code> },
+                        { key: 'totalStudents', header: 'Students', className: 'text-right' },
+                        { key: 'totalSessions', header: 'Sessions', className: 'text-right' },
+                        { key: 'averageAttendance', header: 'Avg Attendance', className: 'text-right font-bold', render: (cls) => `${cls.averageAttendance.toFixed(1)}%` },
+                        { key: 'lowAttendanceStudents', header: 'Low Attendance', className: 'text-right', render: (cls) => <Badge variant={cls.lowAttendanceStudents > 0 ? 'danger' : 'success'}>{cls.lowAttendanceStudents}</Badge> }
+                      ]}
+                      data={reportData.classWise}
+                      keyExtractor={(cls) => cls.classId}
+                      hoverable
+                    />
                   </div>
                 </div>
               )}
@@ -522,38 +547,20 @@ export const AttendanceReportsPage = () => {
               {activeTab === 'student-wise' && (
                 <div className="p-6">
                   <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Student</TableHead>
-                          <TableHead>Student ID</TableHead>
-                          <TableHead>Class</TableHead>
-                          <TableHead className="text-right">Total Classes</TableHead>
-                          <TableHead className="text-right">Attended</TableHead>
-                          <TableHead className="text-right">Percentage</TableHead>
-                          <TableHead>Status</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {reportData.studentWise.map((student) => (
-                          <TableRow key={student.studentId} hover>
-                            <TableCell className="font-medium">{student.studentName}</TableCell>
-                            <TableCell><code className="bg-slate-100 px-2 py-0.5 rounded text-sm">{student.studentIdNumber}</code></TableCell>
-                            <TableCell>{student.className}</TableCell>
-                            <TableCell className="text-right">{student.totalClasses}</TableCell>
-                            <TableCell className="text-right text-green-600 font-medium">{student.attendedClasses}</TableCell>
-                            <TableCell className="text-right font-bold">
-                              {student.percentage.toFixed(1)}%
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant={getStatusColor(student.status)}>
-                                {student.percentage >= 75 ? 'Good (≥75%)' : student.percentage >= 60 ? 'Warning (60-74%)' : 'Critical (<60%)'}
-                              </Badge>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                    <Table<typeof reportData.studentWise[0]>
+                      columns={[
+                        { key: 'studentName', header: 'Student', className: 'font-medium' },
+                        { key: 'studentIdNumber', header: 'Student ID', render: (s) => <code className="bg-slate-100 px-2 py-0.5 rounded text-sm">{s.studentIdNumber}</code> },
+                        { key: 'className', header: 'Class' },
+                        { key: 'totalClasses', header: 'Total Classes', className: 'text-right' },
+                        { key: 'attendedClasses', header: 'Attended', className: 'text-right text-green-600 font-medium' },
+                        { key: 'percentage', header: 'Percentage', className: 'text-right font-bold', render: (s) => `${s.percentage.toFixed(1)}%` },
+                        { key: 'status', header: 'Status', render: (s) => <Badge variant={getStatusColor(s.status)}>{s.percentage >= 75 ? 'Good (≥75%)' : s.percentage >= 60 ? 'Warning (60-74%)' : 'Critical (<60%)'}</Badge> }
+                      ]}
+                      data={reportData.studentWise}
+                      keyExtractor={(s) => s.studentId}
+                      hoverable
+                    />
                   </div>
                 </div>
               )}
@@ -562,32 +569,18 @@ export const AttendanceReportsPage = () => {
               {activeTab === 'subject-wise' && (
                 <div className="p-6">
                   <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Subject</TableHead>
-                          <TableHead>Code</TableHead>
-                          <TableHead className="text-right">Sessions</TableHead>
-                          <TableHead className="text-right">Avg Attendance</TableHead>
-                          <TableHead>Status</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {reportData.subjectWise.map((subj) => (
-                          <TableRow key={subj.subjectId} hover>
-                            <TableCell className="font-medium">{subj.subjectName}</TableCell>
-                            <TableCell><code className="bg-slate-100 px-2 py-0.5 rounded text-sm">{subj.subjectCode}</code></TableCell>
-                            <TableCell className="text-right">{subj.totalSessions}</TableCell>
-                            <TableCell className="text-right font-bold">{subj.averageAttendance.toFixed(1)}%</TableCell>
-                            <TableCell>
-                              <Badge variant={subj.averageAttendance >= 75 ? 'success' : subj.averageAttendance >= 60 ? 'warning' : 'danger'}>
-                                {subj.averageAttendance >= 75 ? 'Good' : subj.averageAttendance >= 60 ? 'Warning' : 'Critical'}
-                              </Badge>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                    <Table<typeof reportData.subjectWise[0]>
+                      columns={[
+                        { key: 'subjectName', header: 'Subject', className: 'font-medium' },
+                        { key: 'subjectCode', header: 'Code', render: (subj) => <code className="bg-slate-100 px-2 py-0.5 rounded text-sm">{subj.subjectCode}</code> },
+                        { key: 'totalSessions', header: 'Sessions', className: 'text-right' },
+                        { key: 'averageAttendance', header: 'Avg Attendance', className: 'text-right font-bold', render: (subj) => `${subj.averageAttendance.toFixed(1)}%` },
+                        { key: 'status', header: 'Status', render: (subj) => <Badge variant={subj.averageAttendance >= 75 ? 'success' : subj.averageAttendance >= 60 ? 'warning' : 'danger'}> {subj.averageAttendance >= 75 ? 'Good' : subj.averageAttendance >= 60 ? 'Warning' : 'Critical'} </Badge> }
+                      ]}
+                      data={reportData.subjectWise}
+                      keyExtractor={(subj) => subj.subjectId}
+                      hoverable
+                    />
                   </div>
                 </div>
               )}
@@ -605,34 +598,19 @@ export const AttendanceReportsPage = () => {
                         <p className="text-center text-slate-500 py-8">No trend data available</p>
                       ) : (
                         <div className="overflow-x-auto">
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>Month</TableHead>
-                                <TableHead className="text-right">Present</TableHead>
-                                <TableHead className="text-right">Absent</TableHead>
-                                <TableHead className="text-right">Late</TableHead>
-                                <TableHead className="text-right">Total</TableHead>
-                                <TableHead className="text-right">Percentage</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {reportData.monthlyTrend.map((month) => (
-                                <TableRow key={month.month}>
-                                  <TableCell className="font-medium">{month.month}</TableCell>
-                                  <TableCell className="text-right text-green-600 font-medium">{month.present}</TableCell>
-                                  <TableCell className="text-right text-red-600 font-medium">{month.absent}</TableCell>
-                                  <TableCell className="text-right text-amber-600 font-medium">0</TableCell>
-                                  <TableCell className="text-right">{month.present + month.absent}</TableCell>
-                                  <TableCell className="text-right font-bold">
-                                    <span className={month.percentage >= 75 ? 'text-green-600' : month.percentage >= 60 ? 'text-amber-600' : 'text-red-600'}>
-                                      {month.percentage.toFixed(1)}%
-                                    </span>
-                                  </TableCell>
-                                </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
+                          <Table<typeof reportData.monthlyTrend[0]>
+                            columns={[
+                              { key: 'month', header: 'Month', className: 'font-medium' },
+                              { key: 'present', header: 'Present', className: 'text-right text-green-600 font-medium' },
+                              { key: 'absent', header: 'Absent', className: 'text-right text-red-600 font-medium' },
+                              { key: 'late', header: 'Late', className: 'text-right text-amber-600 font-medium', render: () => 0 },
+                              { key: 'total', header: 'Total', className: 'text-right', render: (row) => row.present + row.absent },
+                              { key: 'percentage', header: 'Percentage', className: 'text-right font-bold', render: (row) => <span className={row.percentage >= 75 ? 'text-green-600' : row.percentage >= 60 ? 'text-amber-600' : 'text-red-600'}> {row.percentage.toFixed(1)}% </span> }
+                            ]}
+                            data={reportData.monthlyTrend}
+                            keyExtractor={(m) => m.month}
+                            hoverable
+                          />
                         </div>
                       )}
                     </CardContent>
@@ -647,5 +625,3 @@ export const AttendanceReportsPage = () => {
   );
 };
 
-// Need to add Input import
-import { Input } from '../../components/ui/Input';

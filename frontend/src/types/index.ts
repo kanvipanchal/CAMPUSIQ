@@ -1,3 +1,15 @@
+export interface FacultyAssignment {
+  id: string;
+  facultyId: string;
+  classId: string;
+  subjectId: string;
+  academicYear: string;
+  semester: number;
+  isClassTeacher: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // User roles
 export type UserRole = 'ADMIN' | 'FACULTY' | 'STUDENT';
 

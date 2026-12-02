@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import type { ReactNode } from 'react';
 import type { Admin, Faculty, Student, UserRole, LoginResponse } from '../types';
 import { authApi, setAuthTokens, clearAuthTokens, getAccessToken, isAuthenticated } from '../services/api';
 import { mockApi } from '../services/mockApi';
