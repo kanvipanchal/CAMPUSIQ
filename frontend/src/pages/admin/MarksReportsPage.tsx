@@ -85,18 +85,20 @@ export const MarksReportsPage = () => {
   const fetchReport = useCallback(async () => {
     setIsLoading(true);
     try {
-      const params: QueryParams = {
-        page: 1,
-        limit: 1000,
-        filters: {
-          classId: filters.classId || undefined,
-          subjectId: filters.subjectId || undefined,
-          examType: filters.examType || undefined,
-          academicYear: filters.academicYear || undefined,
-          semester: filters.semester ? parseInt(filters.semester) : undefined,
-          isPublished: filters.isPublished ? filters.isPublished === 'true' : undefined,
-        },
+      const marksReportParams = {
+        classId: filters.classId,
+        subjectId: filters.subjectId,
+        examType: filters.examType,
+        academicYear: filters.academicYear,
+        semester: filters.semester ? parseInt(filters.semester) : undefined,
+        isPublished: filters.isPublished === 'true' ? true : filters.isPublished === 'false' ? false : undefined,
       };
+      // Remove undefined/null values
+      Object.keys(marksReportParams).forEach(key => {
+        if (marksReportParams[key] == null) {
+          delete marksReportParams[key];
+        }
+      });
 
       const [reportRes, classesRes, subjectsRes] = await Promise.all([
         mockApi.getMarksReport(params),
@@ -608,37 +610,21 @@ export const MarksReportsPage = () => {
               {activeTab === 'student-wise' && (
                 <div className="p-6">
                   <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Student</TableHead>
-                          <TableHead>Student ID</TableHead>
-                          <TableHead>Class</TableHead>
-                          <TableHead className="text-right">Subjects</TableHead>
-                          <TableHead className="text-right">Avg %</TableHead>
-                          <TableHead className="text-right">Passed</TableHead>
-                          <TableHead className="text-right">Failed</TableHead>
-                          <TableHead>Status</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {reportData.studentWise.map((student) => (
-                          <TableRow key={student.studentId} hover>
-                            <TableCell className="font-medium">{student.studentName}</TableCell>
-                            <TableCell><code className="bg-slate-100 px-2 py-0.5 rounded text-sm">{student.studentIdNumber}</code></TableCell>
-                            <TableCell>{student.className}</TableCell>
-                            <TableCell className="text-right">{student.totalSubjects}</TableCell>
-                            <TableCell className="text-right font-bold">{student.averagePercentage.toFixed(1)}%</TableCell>
-                            <TableCell className="text-right text-green-600 font-medium">{student.passed}</TableCell>
-                            <TableCell className="text-right text-red-600 font-medium">{student.failed}</TableCell>
-                            <TableCell>
-                              <Badge variant={getStatusColor(student.status)}>
-                                {student.status}
-                              </Badge>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
+                                          <Table<typeof reportData.studentWise[0]>
+                        columns={[
+                          { key: 'studentName', header: 'Student', className: 'font-medium' },
+                          { key: 'studentIdNumber', header: 'Student ID', render: (s) => <code className="bg-slate-100 px-2 py-0.5 rounded text-sm">{s.studentIdNumber}</code> },
+                          { key: 'className', header: 'Class' },
+                          { key: 'totalSubjects', header: 'Subjects', className: 'text-right' },
+                          { key: 'averagePercentage', header: 'Avg %', className: 'text-right font-bold', render: (s) => `${s.averagePercentage.toFixed(1)}%` },
+                          { key: 'passed', header: 'Passed', className: 'text-right text-green-600 font-medium' },
+                          { key: 'failed', header: 'Failed', className: 'text-right text-red-600 font-medium' },
+                          { key: 'status', header: 'Status', render: (s) => <Badge variant={getStatusColor(s.status)}>{s.status}</Badge> }
+                        ]}
+                        data={reportData.studentWise}
+                        keyExtractor={(s) => s.studentId}
+                        hoverable
+                      />
                     </Table>
                   </div>
                 </div>
