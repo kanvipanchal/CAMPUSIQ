@@ -64,6 +64,7 @@ export interface Student extends BaseUser {
   parentEmail?: string;
   bloodGroup?: string;
   emergencyContact?: string;
+  emergencyPhone?: string;
 }
 
 // Class/Section
@@ -100,11 +101,13 @@ export interface Subject {
   updatedAt: string;
 }
 
+export type ExamType = 'MIDTERM' | 'FINAL' | 'QUIZ' | 'ASSIGNMENT' | 'PROJECT' | 'PRACTICAL' | 'VIVA';
+
 // Exam
 export interface Exam {
   id: string;
   name: string;
-  type: 'MIDTERM' | 'FINAL' | 'QUIZ' | 'ASSIGNMENT' | 'PROJECT' | 'PRACTICAL';
+  type: ExamType;
   subjectId: string;
   subject?: Subject;
   date: string;
@@ -143,9 +146,12 @@ export interface Marks {
   subject?: Subject;
   classId: string;
   class?: Class;
-  examType: 'MIDTERM' | 'FINAL' | 'QUIZ' | 'ASSIGNMENT' | 'PROJECT' | 'PRACTICAL';
+  examType: ExamType;
   maxMarks: number;
   obtainedMarks: number;
+  examDate?: string;
+  academicYear?: string;
+  semester?: number;
   grade?: string;
   isPublished: boolean;
   publishedAt?: string;
@@ -200,7 +206,7 @@ export interface QueryParams {
   search?: string;
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
-  filters?: Record<string, string | number | boolean>;
+  filters?: Record<string, string | number | boolean | undefined>;
 }
 
 // Dashboard stats
@@ -325,8 +331,11 @@ export interface AttendanceRecord {
 export interface EnterMarksRequest {
   subjectId: string;
   classId: string;
-  examType: 'MIDTERM' | 'FINAL' | 'QUIZ' | 'ASSIGNMENT' | 'PROJECT' | 'PRACTICAL';
+  examType: ExamType;
   maxMarks: number;
+  examDate?: string;
+  academicYear?: string;
+  semester?: number;
   records: MarksRecord[];
 }
 
@@ -349,16 +358,29 @@ export interface AttendanceReport {
 }
 
 export interface MarksReport {
+  id: string;
   studentId: string;
   student?: Student;
   subjectId: string;
   subject?: Subject;
+  class?: Class;
   examType: string;
+  exam?: {
+    id: string;
+    name: string;
+    type: string;
+    date?: string;
+    maxMarks: number;
+    passingMarks?: number;
+  };
   maxMarks: number;
   obtainedMarks: number;
+  marksObtained: number;
   percentage: number;
   grade?: string;
   isPublished: boolean;
+  examDate?: string;
+  createdAt: string;
 }
 
 // Navigation

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -219,7 +219,7 @@ export const RegisterFacultyPage = () => {
     setIsLoading(true);
 
     try {
-      const response = await mockApi.registerFaculty({
+      const response = await campusApi.registerFaculty({
         email: formData.email,
         password: formData.password,
         firstName: formData.firstName,

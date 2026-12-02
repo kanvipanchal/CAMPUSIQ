@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
@@ -145,9 +145,9 @@ export const DashboardPage = () => {
     const fetchData = async () => {
       try {
         const [statsRes, studentsRes, facultyRes] = await Promise.all([
-          mockApi.getAdminStats(),
-          mockApi.getStudents({ limit: 5, sortBy: 'createdAt', sortOrder: 'desc' }),
-          mockApi.getFaculty({ limit: 5, sortBy: 'createdAt', sortOrder: 'desc' }),
+          campusApi.getAdminStats(),
+          campusApi.getStudents({ limit: 5, sortBy: 'createdAt', sortOrder: 'desc' }),
+          campusApi.getFaculty({ limit: 5, sortBy: 'createdAt', sortOrder: 'desc' }),
         ]);
 
         if (statsRes.success && statsRes.data) {

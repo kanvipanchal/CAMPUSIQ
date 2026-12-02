@@ -5,4 +5,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface FacultyRepository extends JpaRepository<Faculty, Long> {
+    java.util.Optional<Faculty> findByEmail(String email);
+    java.util.Optional<Faculty> findByEmailIgnoreCase(String email);
 }

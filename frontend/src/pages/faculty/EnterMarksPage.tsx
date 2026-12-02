@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -44,10 +44,10 @@ export const EnterMarksPage = () => {
     setIsLoading(true);
     try {
       const [studentsRes, classRes, subjectRes, marksRes] = await Promise.all([
-        mockApi.getStudents({ filters: { classId }, limit: 1000 }),
-        mockApi.getClassById(classId),
-        mockApi.getSubjectById(subjectId),
-        mockApi.getMarks({ filters: { classId, subjectId }, limit: 1000 }),
+        campusApi.getStudents({ filters: { classId }, limit: 1000 }),
+        campusApi.getClassById(classId),
+        campusApi.getSubjectById(subjectId),
+        campusApi.getMarks({ filters: { classId, subjectId }, limit: 1000 }),
       ]);
 
       if (studentsRes.success && studentsRes.data) {
@@ -88,7 +88,7 @@ export const EnterMarksPage = () => {
 
     const loadExistingMarks = async () => {
       try {
-        const response = await mockApi.getMarks({
+        const response = await campusApi.getMarks({
           filters: { classId, subjectId, examType: selectedExamType },
           limit: 1000,
         });
@@ -147,7 +147,7 @@ export const EnterMarksPage = () => {
         remarks: '',
       }));
 
-      const response = await mockApi.enterMarks({
+      const response = await campusApi.enterMarks({
         examType: selectedExamType,
         subjectId,
         classId,
@@ -158,7 +158,7 @@ export const EnterMarksPage = () => {
       if (response.success) {
         success('Success', 'Marks entered successfully!');
         // Refresh history
-        const historyRes = await mockApi.getMarks({ filters: { classId, subjectId }, limit: 1000 });
+        const historyRes = await campusApi.getMarks({ filters: { classId, subjectId }, limit: 1000 });
         if (historyRes.success && historyRes.data) {
           setHistoryRecords(historyRes.data);
         }
@@ -175,7 +175,7 @@ export const EnterMarksPage = () => {
   const handleViewHistory = async () => {
     setHistoryLoading(true);
     try {
-      const response = await mockApi.getMarks({ filters: { classId, subjectId }, limit: 1000 });
+      const response = await campusApi.getMarks({ filters: { classId, subjectId }, limit: 1000 });
       if (response.success && response.data) {
         setHistoryRecords(response.data);
         setShowHistoryModal(true);

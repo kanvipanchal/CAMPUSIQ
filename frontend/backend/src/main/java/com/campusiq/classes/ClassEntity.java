@@ -1,11 +1,13 @@
 package com.campusiq.classes;
 
 import com.campusiq.department.Department;
+import com.campusiq.faculty.Faculty;
+import com.campusiq.common.AuditedEntity;
 import jakarta.persistence.*;
 
 @Entity
 @Table(name = "CLASSES")
-public class ClassEntity {
+public class ClassEntity extends AuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -15,9 +17,20 @@ public class ClassEntity {
     @Column(name = "name", nullable = false, unique = true)
     private String name;
 
+    @Column(name = "code", unique = true)
+    private String code;
+
+    private Integer semester;
+    private String academicYear;
+    private String batch;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "department_id")
     private Department department;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "faculty_id")
+    private Faculty faculty;
 
     // Getters and setters
     public Long getId() {
@@ -43,4 +56,15 @@ public class ClassEntity {
     public void setDepartment(Department department) {
         this.department = department;
     }
+
+    public String getCode() { return code; }
+    public void setCode(String code) { this.code = code; }
+    public Integer getSemester() { return semester; }
+    public void setSemester(Integer semester) { this.semester = semester; }
+    public String getAcademicYear() { return academicYear; }
+    public void setAcademicYear(String academicYear) { this.academicYear = academicYear; }
+    public String getBatch() { return batch; }
+    public void setBatch(String batch) { this.batch = batch; }
+    public Faculty getFaculty() { return faculty; }
+    public void setFaculty(Faculty faculty) { this.faculty = faculty; }
 }

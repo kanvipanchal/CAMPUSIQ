@@ -1,4 +1,10 @@
-import axios, { AxiosError, AxiosInstance, AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
+import axios from 'axios';
+import type {
+  AxiosError,
+  AxiosRequestConfig,
+  InternalAxiosRequestConfig,
+  AxiosInstance,
+} from 'axios';
 import type {
   ApiResponse,
   PaginatedResponse,
@@ -19,6 +25,7 @@ import type {
   EnterMarksRequest,
   ForgotPasswordRequest,
   ResetPasswordRequest,
+  Exam,
   QueryParams,
   AttendanceReport,
   MarksReport,
@@ -186,8 +193,8 @@ export const adminApi = {
   assignFacultyToClass: (facultyId: string, classId: string, subjectIds: string[]) =>
     api.post<ApiResponse<void>>(`/admin/faculty/${facultyId}/assign-class`, { classId, subjectIds }),
 
-  removeFacultyFromClass: (facultyId: string, classId: string) =>
-    api.delete<ApiResponse<void>>(`/admin/faculty/${facultyId}/assign-class/${classId}`),
+  removeFacultyFromClass: (facultyId: string, classId: string, subjectId?: string) =>
+    api.delete<ApiResponse<void>>(`/admin/faculty/${facultyId}/assign-class/${classId}${subjectId ? `/${subjectId}` : ''}`),
 
   // Marks
   getMarks: (params?: QueryParams & { studentId?: string; subjectId?: string; classId?: string; examType?: string }) =>
@@ -196,7 +203,7 @@ export const adminApi = {
   addMarks: (data: EnterMarksRequest) =>
     api.post<ApiResponse<Marks[]>>('/admin/marks', data),
 
-  updateMarks: (id: string, data: Partial<EnterMarksRequest>) =>
+  updateMarks: (id: string, data: Partial<Pick<Marks, 'obtainedMarks' | 'maxMarks' | 'examType' | 'examDate' | 'remarks'>>) =>
     api.put<ApiResponse<Marks>>(`/admin/marks/${id}`, data),
 
   publishMarks: (ids: string[]) =>
@@ -220,6 +227,12 @@ export const adminApi = {
 
   exportMarksReport: (params: { classId?: string; subjectId?: string; examType?: string; format?: 'csv' | 'pdf' }) =>
     api.get('/admin/reports/marks/export', { params, responseType: 'blob' }),
+
+  getExams: (params?: QueryParams) =>
+    api.get<ApiResponse<PaginatedResponse<Exam>>>('/admin/exams', { params }),
+
+  createExam: (data: Omit<Exam, 'id' | 'subject' | 'createdAt' | 'updatedAt'>) =>
+    api.post<ApiResponse<Exam>>('/admin/exams', data),
 };
 
 // Faculty API
@@ -246,7 +259,7 @@ export const facultyApi = {
   markAttendance: (data: MarkAttendanceRequest) =>
     api.post<ApiResponse<Attendance[]>>('/faculty/attendance', data),
 
-  updateAttendance: (id: string, data: Partial<MarkAttendanceRequest>) =>
+  updateAttendance: (id: string, data: Partial<Pick<Attendance, 'status' | 'remarks'>>) =>
     api.put<ApiResponse<Attendance>>(`/faculty/attendance/${id}`, data),
 
   getAttendanceHistory: (params?: { subjectId?: string; classId?: string; studentId?: string; startDate?: string; endDate?: string; page?: number; limit?: number }) =>
@@ -259,7 +272,7 @@ export const facultyApi = {
   enterMarks: (data: EnterMarksRequest) =>
     api.post<ApiResponse<Marks[]>>('/faculty/marks', data),
 
-  updateMarks: (id: string, data: Partial<EnterMarksRequest>) =>
+  updateMarks: (id: string, data: Partial<Pick<Marks, 'obtainedMarks' | 'maxMarks' | 'examType' | 'examDate' | 'remarks'>>) =>
     api.put<ApiResponse<Marks>>(`/faculty/marks/${id}`, data),
 
   getMarksHistory: (params?: { subjectId?: string; classId?: string; examType?: string; page?: number; limit?: number }) =>
@@ -294,11 +307,17 @@ export const studentApi = {
     api.get<ApiResponse<AttendanceReport>>(`/student/attendance/${subjectId}`),
 
   // Marks
-  getMyMarks: (params?: { subjectId?: string; examType?: string }) =>
+  getMyMarks: (params?: { subjectId?: string; examType?: string; classId?: string }) =>
     api.get<ApiResponse<MarksReport[]>>('/student/marks', { params }),
 
   getSubjectMarks: (subjectId: string) =>
     api.get<ApiResponse<MarksReport[]>>(`/student/marks/${subjectId}`),
+
+  getMyExams: (params?: QueryParams) =>
+    api.get<ApiResponse<Exam[]>>('/student/exams', { params }),
+
+  getMyClassmates: () =>
+    api.get<ApiResponse<Student[]>>('/student/classmates'),
 
   // Academic History
   getAcademicHistory: () =>

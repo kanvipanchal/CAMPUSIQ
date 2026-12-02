@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -48,7 +48,7 @@ export const ForgotPasswordPage = () => {
           return;
         }
 
-        const response = await mockApi.resetPassword({
+        const response = await campusApi.resetPassword({
           token: resetToken,
           password: newPassword,
           confirmPassword: confirmPassword,
@@ -64,7 +64,7 @@ export const ForgotPasswordPage = () => {
         }
       } else {
         // Request password reset
-        const response = await mockApi.forgotPassword({ email });
+        const response = await campusApi.forgotPassword({ email });
 
         if (response.success) {
           setIsSubmitted(true);

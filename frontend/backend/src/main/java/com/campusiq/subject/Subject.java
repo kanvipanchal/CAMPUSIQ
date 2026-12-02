@@ -1,11 +1,13 @@
 package com.campusiq.subject;
 
 import com.campusiq.classes.ClassEntity;
+import com.campusiq.faculty.Faculty;
+import com.campusiq.common.AuditedEntity;
 import jakarta.persistence.*;
 
 @Entity
 @Table(name = "SUBJECTS")
-public class Subject {
+public class Subject extends AuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -21,6 +23,16 @@ public class Subject {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "class_id")
     private ClassEntity classEntity;
+
+    @Column(name = "credits")
+    private Integer credits;
+
+    private Integer semester;
+    private String academicYear;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "faculty_id")
+    private Faculty faculty;
 
     // Getters and setters
     public Long getId() {
@@ -54,4 +66,13 @@ public class Subject {
     public void setClassEntity(ClassEntity classEntity) {
         this.classEntity = classEntity;
     }
+
+    public Integer getCredits() { return credits; }
+    public void setCredits(Integer credits) { this.credits = credits; }
+    public Integer getSemester() { return semester; }
+    public void setSemester(Integer semester) { this.semester = semester; }
+    public String getAcademicYear() { return academicYear; }
+    public void setAcademicYear(String academicYear) { this.academicYear = academicYear; }
+    public Faculty getFaculty() { return faculty; }
+    public void setFaculty(Faculty faculty) { this.faculty = faculty; }
 }

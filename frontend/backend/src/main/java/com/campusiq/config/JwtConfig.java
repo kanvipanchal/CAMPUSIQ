@@ -12,6 +12,7 @@ import java.security.Key;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.nio.charset.StandardCharsets;
 import java.util.function.Function;
 
 @Component
@@ -41,7 +42,7 @@ public class JwtConfig {
     }
 
     private Key getSignKey() {
-        byte[] keyBytes = secret.getBytes();
+        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
@@ -50,18 +51,38 @@ public class JwtConfig {
     }
 
     public String generateToken(UserDetails userDetails) {
+        return generateToken(userDetails, expiration);
+    }
+
+    public String generateToken(UserDetails userDetails, long validitySeconds) {
         Map<String, Object> claims = new HashMap<>();
-        return createToken(claims, userDetails.getUsername());
+        claims.put("roles", userDetails.getAuthorities().stream()
+                .map(authority -> authority.getAuthority()).toList());
+        return createToken(claims, userDetails.getUsername(), validitySeconds);
     }
 
     private String createToken(Map<String, Object> claims, String subject) {
+        return createToken(claims, subject, expiration);
+    }
+
+    private String createToken(Map<String, Object> claims, String subject, long validitySeconds) {
         return Jwts.builder()
                 .setClaims(claims)
                 .setSubject(subject)
                 .setIssuedAt(new Date(System.currentTimeMillis()))
-                .setExpiration(new Date(System.currentTimeMillis() + expiration * 1000))
+                .setExpiration(new Date(System.currentTimeMillis() + validitySeconds * 1000))
                 .signWith(getSignKey(), SignatureAlgorithm.HS256)
                 .compact();
+    }
+
+    public String generateRefreshToken(UserDetails userDetails) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("tokenType", "refresh");
+        return createToken(claims, userDetails.getUsername(), Math.max(expiration * 7, 86400));
+    }
+
+    public boolean isAccessToken(String token) {
+        return !"refresh".equals(extractClaim(token, claims -> claims.get("tokenType", String.class)));
     }
 
     public Boolean validateToken(String token, UserDetails userDetails) {

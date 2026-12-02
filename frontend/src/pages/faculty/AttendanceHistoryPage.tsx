@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -41,8 +41,8 @@ export const AttendanceHistoryPage = () => {
   const fetchSubjectsAndClasses = useCallback(async () => {
     try {
       const [subjectsRes, classesRes] = await Promise.all([
-        mockApi.getMySubjects(),
-        mockApi.getMyClasses(),
+        campusApi.getMySubjects(),
+        campusApi.getMyClasses(),
       ]);
 
       if (subjectsRes.success && subjectsRes.data) {
@@ -68,7 +68,7 @@ export const AttendanceHistoryPage = () => {
         ...(filters.dateTo && { endDate: filters.dateTo }),
       };
 
-      const response = await mockApi.getAttendanceHistory(params);
+      const response = await campusApi.getAttendanceHistory(params);
       if (response.success && response.data) {
         setAttendanceRecords(response.data.data);
         setTotalItems(response.data.total);
@@ -114,7 +114,7 @@ export const AttendanceHistoryPage = () => {
 
   const handleExport = async (format: 'csv' | 'pdf') => {
     try {
-      const response = await mockApi.getAttendanceHistory({
+      const response = await campusApi.getAttendanceHistory({
         ...queryParams,
         limit: 10000,
         ...(filters.subjectId && { subjectId: filters.subjectId }),

@@ -1,8 +1,8 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { ReactNode } from 'react';
-import type { Admin, Faculty, Student, UserRole, LoginResponse } from '../types';
-import { authApi, setAuthTokens, clearAuthTokens, getAccessToken, isAuthenticated } from '../services/api';
-import { mockApi } from '../services/mockApi';
+import type { Admin, Faculty, Student, UserRole } from '../types';
+import { setAuthTokens, clearAuthTokens, getAccessToken } from '../services/api';
+import { campusApi } from '../services/campusApi';
 
 type User = Admin | Faculty | Student;
 
@@ -25,17 +25,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isAuth = !!user;
 
-  // Initialize auth state
   useEffect(() => {
     const initAuth = async () => {
       const token = getAccessToken();
-      const storedUser = localStorage.getItem('user');
-
-      if (token && storedUser) {
+      if (token) {
         try {
-          const parsedUser = JSON.parse(storedUser) as User;
-          setUser(parsedUser);
-          setRole(parsedUser.role);
+          const response = await campusApi.getProfile();
+          if (response.success && response.data) {
+            setUser(response.data);
+            setRole(response.data.role);
+            localStorage.setItem('user', JSON.stringify(response.data));
+          } else {
+            clearAuthTokens();
+          }
         } catch {
           clearAuthTokens();
         }
@@ -50,8 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
 
     try {
-      // Try mock API first (for development)
-      const response = await mockApi.login(email, password);
+      const response = await campusApi.login(email, password);
 
       if (response.success && response.data) {
         const { user: loggedInUser, token, refreshToken } = response.data;
@@ -61,17 +62,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setRole(loggedInUser.role);
         return { success: true };
       }
-
-      // If mock fails, try real API (commented out for now)
-      // const apiResponse = await authApi.login({ email, password });
-      // if (apiResponse.data?.success && apiResponse.data.data) {
-      //   const { user: loggedInUser, token, refreshToken } = apiResponse.data.data;
-      //   setAuthTokens(token, refreshToken);
-      //   localStorage.setItem('user', JSON.stringify(loggedInUser));
-      //   setUser(loggedInUser);
-      //   setRole(loggedInUser.role);
-      //   return { success: true };
-      // }
 
       return { success: false, message: response.message || 'Invalid credentials' };
     } catch (error) {
@@ -92,14 +82,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!user) return;
 
     try {
-      // In real app, call API to get fresh user data
-      // const response = await authApi.getProfile();
-      // if (response.data?.success && response.data.data) {
-      //   const freshUser = response.data.data as User;
-      //   localStorage.setItem('user', JSON.stringify(freshUser));
-      //   setUser(freshUser);
-      //   setRole(freshUser.role);
-      // }
+      const response = await campusApi.getProfile();
+      if (response.success && response.data) {
+        localStorage.setItem('user', JSON.stringify(response.data));
+        setUser(response.data);
+        setRole(response.data.role);
+      }
     } catch (error) {
       console.error('Failed to refresh user:', error);
     }

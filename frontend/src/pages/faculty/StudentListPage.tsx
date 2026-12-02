@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -51,9 +51,9 @@ export const StudentListPage = () => {
       };
 
       const [studentsRes, classRes, subjectRes] = await Promise.all([
-        mockApi.getStudents(params),
-        classId ? mockApi.getClassById(classId) : Promise.resolve({ success: false }),
-        subjectId ? mockApi.getSubjectById(subjectId) : Promise.resolve({ success: false }),
+        campusApi.getStudents(params),
+        classId ? campusApi.getClassById(classId) : Promise.resolve({ success: false }),
+        subjectId ? campusApi.getSubjectById(subjectId) : Promise.resolve({ success: false }),
       ]);
 
       if (studentsRes.success && studentsRes.data) {

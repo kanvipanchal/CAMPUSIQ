@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
@@ -221,10 +221,10 @@ export const AttendanceReportsPage = () => {
       };
 
       const [reportRes, classesRes, subjectsRes, studentsRes] = await Promise.all([
-        mockApi.getAttendanceReport(attendanceReportParams),
-        mockApi.getClasses({ limit: 100, filters: { isActive: true } }),
-        mockApi.getSubjects({ limit: 200, filters: { isActive: true } }),
-        mockApi.getStudents({ limit: 1000, filters: { isActive: true } }),
+        campusApi.getAttendanceReport(attendanceReportParams),
+        campusApi.getClasses({ limit: 100, filters: { isActive: true } }),
+        campusApi.getSubjects({ limit: 200, filters: { isActive: true } }),
+        campusApi.getStudents({ limit: 1000, filters: { isActive: true } }),
       ]);
 
       if (reportRes.success && reportRes.data) {
@@ -273,7 +273,7 @@ export const AttendanceReportsPage = () => {
         endDate: filters.endDate || undefined,
       };
 
-      const response = await mockApi.getAttendanceReport(attendanceReportParams);
+      const response = await campusApi.getAttendanceReport(attendanceReportParams);
 
       if (response.success && response.data) {
         let csvData = '';
@@ -281,9 +281,9 @@ export const AttendanceReportsPage = () => {
 
         // We need to transform the data for export too
         const [classesRes, subjectsRes, studentsRes] = await Promise.all([
-          mockApi.getClasses({ limit: 100, filters: { isActive: true } }),
-          mockApi.getSubjects({ limit: 200, filters: { isActive: true } }),
-          mockApi.getStudents({ limit: 1000, filters: { isActive: true } }),
+          campusApi.getClasses({ limit: 100, filters: { isActive: true } }),
+          campusApi.getSubjects({ limit: 200, filters: { isActive: true } }),
+          campusApi.getStudents({ limit: 1000, filters: { isActive: true } }),
         ]);
 
         const transformed = transformReportData(

@@ -63,12 +63,6 @@ export const LoginPage = () => {
     }
   };
 
-  const demoCredentials = [
-    { role: 'Admin', email: 'admin@campusiq.edu', password: 'admin123' },
-    { role: 'Faculty', email: 'faculty1@campusiq.edu', password: 'faculty123' },
-    { role: 'Student', email: 'student1@campusiq.edu', password: 'student123' },
-  ];
-
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
@@ -149,27 +143,6 @@ export const LoginPage = () => {
               </Button>
             </form>
 
-            {/* Demo Credentials */}
-            <div className="mt-6 p-4 bg-slate-50 rounded-lg">
-              <p className="text-sm font-medium text-slate-700 mb-3">Demo Credentials:</p>
-              <div className="space-y-2">
-                {demoCredentials.map((cred, index) => (
-                  <button
-                    key={index}
-                    type="button"
-                    onClick={() => {
-                      setEmail(cred.email);
-                      setPassword(cred.password);
-                    }}
-                    className="w-full text-left p-2 text-xs bg-white border border-slate-200 rounded hover:bg-slate-50 transition-colors"
-                  >
-                    <span className="font-medium text-slate-900">{cred.role}</span>{' '}
-                    <span className="text-slate-500">{cred.email}</span> /
-                    <span className="text-slate-500 font-mono">{cred.password}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
           </CardContent>
 
           <CardFooter className="flex flex-col items-center gap-2 border-t-0 pt-0">

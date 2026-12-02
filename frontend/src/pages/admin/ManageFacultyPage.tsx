@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -79,7 +79,7 @@ export const ManageFacultyPage = () => {
         },
       };
 
-      const response = await mockApi.getFaculty(params);
+      const response = await campusApi.getFaculty(params);
 
       if (response.success && response.data) {
         setFaculty(response.data.data);
@@ -133,7 +133,7 @@ export const ManageFacultyPage = () => {
 
     setIsDeleting(true);
     try {
-      const response = await mockApi.deleteFaculty(selectedFaculty.id);
+      const response = await campusApi.deleteFaculty(selectedFaculty.id);
 
       if (response.success) {
         success('Deleted', 'Faculty member deleted successfully');
@@ -152,7 +152,7 @@ export const ManageFacultyPage = () => {
 
   const handleToggleStatus = async (facultyMember: Faculty) => {
     try {
-      const response = await mockApi.updateFaculty(facultyMember.id, { isActive: !facultyMember.isActive });
+      const response = await campusApi.updateFaculty(facultyMember.id, { isActive: !facultyMember.isActive });
 
       if (response.success) {
         success('Updated', `Faculty ${facultyMember.isActive ? 'deactivated' : 'activated'} successfully`);

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -10,12 +10,12 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '.
 import { Spinner } from '../../components/ui/Spinner';
 import { Calendar, Download, Award, BookOpen, TrendingUp, AlertCircle, CheckCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatDate, formatRelativeTime, calculatePercentage, calculateGrade, exportToCSV } from '../../utils';
-import type { Marks, Subject, Class, QueryParams, Student } from '../../types';
+import type { MarksReport, Subject, Class, QueryParams, Student } from '../../types';
 
 export const AcademicHistoryPage = () => {
   const { user } = useAuth();
   const { success, error } = useToast();
-  const [marksRecords, setMarksRecords] = useState<Marks[]>([]);
+  const [marksRecords, setMarksRecords] = useState<MarksReport[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [classes, setClasses] = useState<Class[]>([]);
   const [student, setStudent] = useState<Student | null>(null);
@@ -60,10 +60,10 @@ export const AcademicHistoryPage = () => {
     try {
       if (!user) return;
       const [studentRes, subjectsRes, classRes, marksRes] = await Promise.all([
-        mockApi.getMyProfile(user.id),
-        mockApi.getMySubjects(user.id),
-        mockApi.getMyClass(user.id),
-        mockApi.getMyMarks(user.id),
+        campusApi.getMyProfile(user.id),
+        campusApi.getMySubjects(user.id),
+        campusApi.getMyClass(user.id),
+        campusApi.getMyStudentMarks(user.id),
       ]);
 
       if (studentRes.success && studentRes.data) {
@@ -158,7 +158,7 @@ export const AcademicHistoryPage = () => {
   const handleExport = async (format: 'csv' | 'pdf') => {
     try {
       if (!user) return;
-      const response = await mockApi.getMyMarks(user.id);
+      const response = await campusApi.getMyStudentMarks(user.id);
 
       if (response.success && response.data) {
         if (format === 'csv') {
@@ -229,7 +229,7 @@ export const AcademicHistoryPage = () => {
     }
     if (activeTab === 'subject') {
       // Group by subject - show latest marks per subject
-      const subjectMap = new Map<string, Marks>();
+      const subjectMap = new Map<string, MarksReport>();
       marksRecords.forEach(record => {
         const subjectId = record.subject?.id || '';
         if (!subjectMap.has(subjectId) || new Date(record.exam?.date || 0) > new Date(subjectMap.get(subjectId)?.exam?.date || 0)) {

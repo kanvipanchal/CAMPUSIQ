@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -18,7 +18,7 @@ export const MyClassesPage = () => {
   const fetchClasses = async () => {
     setIsLoading(true);
     try {
-      const response = await mockApi.getMyClasses('current-faculty-id');
+      const response = await campusApi.getMyClasses('current-faculty-id');
       if (response.success && response.data) {
         setClasses(response.data);
       } else {

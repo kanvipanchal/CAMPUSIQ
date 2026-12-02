@@ -1,17 +1,25 @@
 package com.campusiq.common;
 
-import lombok.Data;
-
-@Data
 public class ApiResponse<T> {
 
-    private boolean success;
-    private String message;
-    private T data;
+    private final boolean success;
+    private final String message;
+    private final T data;
+    private final java.util.Map<String, java.util.List<String>> errors;
 
     public ApiResponse(boolean success, String message, T data) {
+        this(success, message, data, null);
+    }
+
+    public ApiResponse(boolean success, String message, T data, java.util.Map<String, java.util.List<String>> errors) {
         this.success = success;
         this.message = message;
         this.data = data;
+        this.errors = errors;
     }
+
+    public boolean isSuccess() { return success; }
+    public String getMessage() { return message; }
+    public T getData() { return data; }
+    public java.util.Map<String, java.util.List<String>> getErrors() { return errors; }
 }

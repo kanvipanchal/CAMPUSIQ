@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
@@ -54,10 +54,10 @@ export const AssignFacultyPage = () => {
       setIsLoading(true);
       try {
         const [facultyRes, classesRes, subjectsRes, assignmentsRes] = await Promise.all([
-          mockApi.getFaculty({ limit: 100, filters: { isActive: true } }),
-          mockApi.getClasses({ limit: 100, filters: { isActive: true } }),
-          mockApi.getSubjects({ limit: 200, filters: { isActive: true } }),
-          mockApi.getFacultyAssignments(),
+          campusApi.getFaculty({ limit: 100, filters: { isActive: true } }),
+          campusApi.getClasses({ limit: 100, filters: { isActive: true } }),
+          campusApi.getSubjects({ limit: 200, filters: { isActive: true } }),
+          campusApi.getFacultyAssignments(),
         ]);
 
         if (facultyRes.success && facultyRes.data) {
@@ -160,7 +160,7 @@ export const AssignFacultyPage = () => {
 
     setIsSubmitting(true);
     try {
-      const response = await mockApi.assignFaculty({
+      const response = await campusApi.assignFaculty({
         facultyId: formData.facultyId,
         classId: formData.classId,
         subjectId: formData.subjectId,
@@ -176,7 +176,7 @@ export const AssignFacultyPage = () => {
         setErrors({});
 
         // Refresh assignments
-        const assignmentsRes = await mockApi.getFacultyAssignments();
+        const assignmentsRes = await campusApi.getFacultyAssignments();
         if (assignmentsRes.success && assignmentsRes.data) {
           setAssignments(assignmentsRes.data);
         }
@@ -196,7 +196,7 @@ export const AssignFacultyPage = () => {
 
     setIsDeleting(true);
     try {
-      const response = await mockApi.deleteFacultyAssignment(deleteId);
+      const response = await campusApi.deleteFacultyAssignment(deleteId);
 
       if (response.success) {
         success('Deleted', 'Assignment removed successfully');

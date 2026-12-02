@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
+import { ToastProvider } from './components/ui/Toast';
 import { MainLayout } from './components/layout/MainLayout';
 import { ProtectedRoute, AdminRoute, FacultyRoute, StudentRoute, GuestRoute } from './components/layout/ProtectedRoute';
 
@@ -41,79 +42,81 @@ import './index.css';
 
 function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          {/* Public routes */}
-          <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
-          <Route path="/forgot-password" element={<GuestRoute><ForgotPasswordPage /></GuestRoute>} />
+    <ToastProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Public routes */}
+            <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
+            <Route path="/forgot-password" element={<GuestRoute><ForgotPasswordPage /></GuestRoute>} />
 
-          {/* Admin Routes */}
-          <Route
-            path="/admin/*"
-            element={
-              <ProtectedRoute allowedRoles={['ADMIN']}>
-                <MainLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<Navigate to="/admin/dashboard" replace />} />
-            <Route path="dashboard" element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
-            <Route path="register-student" element={<AdminRoute><RegisterStudentPage /></AdminRoute>} />
-            <Route path="register-faculty" element={<AdminRoute><RegisterFacultyPage /></AdminRoute>} />
-            <Route path="manage-students" element={<AdminRoute><ManageStudentsPage /></AdminRoute>} />
-            <Route path="manage-faculty" element={<AdminRoute><ManageFacultyPage /></AdminRoute>} />
-            <Route path="assign-faculty" element={<AdminRoute><AssignFacultyPage /></AdminRoute>} />
-            <Route path="manage-marks" element={<AdminRoute><ManageMarksPage /></AdminRoute>} />
-            <Route path="attendance-reports" element={<AdminRoute><AttendanceReportsPage /></AdminRoute>} />
-            <Route path="marks-reports" element={<AdminRoute><MarksReportsPage /></AdminRoute>} />
-          </Route>
+            {/* Admin Routes */}
+            <Route
+              path="/admin/*"
+              element={
+                <ProtectedRoute allowedRoles={['ADMIN']}>
+                  <MainLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<Navigate to="/admin/dashboard" replace />} />
+              <Route path="dashboard" element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
+              <Route path="register-student" element={<AdminRoute><RegisterStudentPage /></AdminRoute>} />
+              <Route path="register-faculty" element={<AdminRoute><RegisterFacultyPage /></AdminRoute>} />
+              <Route path="manage-students" element={<AdminRoute><ManageStudentsPage /></AdminRoute>} />
+              <Route path="manage-faculty" element={<AdminRoute><ManageFacultyPage /></AdminRoute>} />
+              <Route path="assign-faculty" element={<AdminRoute><AssignFacultyPage /></AdminRoute>} />
+              <Route path="manage-marks" element={<AdminRoute><ManageMarksPage /></AdminRoute>} />
+              <Route path="attendance-reports" element={<AdminRoute><AttendanceReportsPage /></AdminRoute>} />
+              <Route path="marks-reports" element={<AdminRoute><MarksReportsPage /></AdminRoute>} />
+            </Route>
 
-          {/* Faculty Routes */}
-          <Route
-            path="/faculty/*"
-            element={
-              <ProtectedRoute allowedRoles={['FACULTY']}>
-                <MainLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<Navigate to="/faculty/dashboard" replace />} />
-            <Route path="dashboard" element={<FacultyRoute><FacultyDashboardPage /></FacultyRoute>} />
-            <Route path="my-classes" element={<FacultyRoute><MyClassesPage /></FacultyRoute>} />
-            <Route path="my-subjects" element={<FacultyRoute><MySubjectsPage /></FacultyRoute>} />
-            <Route path="students" element={<FacultyRoute><StudentListPage /></FacultyRoute>} />
-            <Route path="mark-attendance" element={<FacultyRoute><MarkAttendancePage /></FacultyRoute>} />
-            <Route path="attendance-history" element={<FacultyRoute><AttendanceHistoryPage /></FacultyRoute>} />
-            <Route path="enter-marks" element={<FacultyRoute><EnterMarksPage /></FacultyRoute>} />
-            <Route path="marks-history" element={<FacultyRoute><MarksHistoryPage /></FacultyRoute>} />
-          </Route>
+            {/* Faculty Routes */}
+            <Route
+              path="/faculty/*"
+              element={
+                <ProtectedRoute allowedRoles={['FACULTY']}>
+                  <MainLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<Navigate to="/faculty/dashboard" replace />} />
+              <Route path="dashboard" element={<FacultyRoute><FacultyDashboardPage /></FacultyRoute>} />
+              <Route path="my-classes" element={<FacultyRoute><MyClassesPage /></FacultyRoute>} />
+              <Route path="my-subjects" element={<FacultyRoute><MySubjectsPage /></FacultyRoute>} />
+              <Route path="students" element={<FacultyRoute><StudentListPage /></FacultyRoute>} />
+              <Route path="mark-attendance" element={<FacultyRoute><MarkAttendancePage /></FacultyRoute>} />
+              <Route path="attendance-history" element={<FacultyRoute><AttendanceHistoryPage /></FacultyRoute>} />
+              <Route path="enter-marks" element={<FacultyRoute><EnterMarksPage /></FacultyRoute>} />
+              <Route path="marks-history" element={<FacultyRoute><MarksHistoryPage /></FacultyRoute>} />
+            </Route>
 
-          {/* Student Routes */}
-          <Route
-            path="/student/*"
-            element={
-              <ProtectedRoute allowedRoles={['STUDENT']}>
-                <MainLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<Navigate to="/student/dashboard" replace />} />
-            <Route path="dashboard" element={<StudentRoute><StudentDashboardPage /></StudentRoute>} />
-            <Route path="profile" element={<StudentRoute><ProfilePage /></StudentRoute>} />
-            <Route path="class-subjects" element={<StudentRoute><ClassSubjectsPage /></StudentRoute>} />
-            <Route path="faculty" element={<StudentRoute><FacultyPage /></StudentRoute>} />
-            <Route path="attendance" element={<StudentRoute><AttendancePage /></StudentRoute>} />
-            <Route path="marks" element={<StudentRoute><MarksPage /></StudentRoute>} />
-            <Route path="academic-history" element={<StudentRoute><AcademicHistoryPage /></StudentRoute>} />
-          </Route>
+            {/* Student Routes */}
+            <Route
+              path="/student/*"
+              element={
+                <ProtectedRoute allowedRoles={['STUDENT']}>
+                  <MainLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route index element={<Navigate to="/student/dashboard" replace />} />
+              <Route path="dashboard" element={<StudentRoute><StudentDashboardPage /></StudentRoute>} />
+              <Route path="profile" element={<StudentRoute><ProfilePage /></StudentRoute>} />
+              <Route path="class-subjects" element={<StudentRoute><ClassSubjectsPage /></StudentRoute>} />
+              <Route path="faculty" element={<StudentRoute><FacultyPage /></StudentRoute>} />
+              <Route path="attendance" element={<StudentRoute><AttendancePage /></StudentRoute>} />
+              <Route path="marks" element={<StudentRoute><MarksPage /></StudentRoute>} />
+              <Route path="academic-history" element={<StudentRoute><AcademicHistoryPage /></StudentRoute>} />
+            </Route>
 
-          {/* Default redirect */}
-          <Route path="/" element={<Navigate to="/login" replace />} />
-          <Route path="*" element={<Navigate to="/login" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+            {/* Default redirect */}
+            <Route path="/" element={<Navigate to="/login" replace />} />
+            <Route path="*" element={<Navigate to="/login" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </ToastProvider>
   );
 }
 

@@ -4,20 +4,23 @@ import jakarta.validation.constraints.NotBlank;
 
 public class AuthRequest {
 
-    @NotBlank(message = "Username is required")
-    private String username;
+    @NotBlank(message = "Email is required")
+    @jakarta.validation.constraints.Email
+    private String email;
 
     @NotBlank(message = "Password is required")
     private String password;
 
     // Getters and Setters
-    public String getUsername() {
-        return username;
+    public String getEmail() {
+        return email;
     }
 
-    public void setUsername(String username) {
-        this.username = username;
+    public void setEmail(String email) {
+        this.email = email;
     }
+
+    public String getUsername() { return email; }
 
     public String getPassword() {
         return password;

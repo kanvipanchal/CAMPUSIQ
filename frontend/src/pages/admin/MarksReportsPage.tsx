@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Select';
@@ -101,9 +101,9 @@ export const MarksReportsPage = () => {
       });
 
       const [reportRes, classesRes, subjectsRes] = await Promise.all([
-        mockApi.getMarksReport(params),
-        mockApi.getClasses({ limit: 100, filters: { isActive: true } }),
-        mockApi.getSubjects({ limit: 200, filters: { isActive: true } }),
+        campusApi.getMarksReport(params),
+        campusApi.getClasses({ limit: 100, filters: { isActive: true } }),
+        campusApi.getSubjects({ limit: 200, filters: { isActive: true } }),
       ]);
 
       if (reportRes.success && reportRes.data) {
@@ -132,7 +132,7 @@ export const MarksReportsPage = () => {
 
   const handleExport = async (type: 'csv' | 'pdf') => {
     try {
-      const response = await mockApi.exportMarksReport({
+      const response = await campusApi.exportMarksReport({
         ...filters,
         format: type,
       });

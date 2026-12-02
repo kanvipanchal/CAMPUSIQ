@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -31,7 +31,7 @@ export const ProfilePage = () => {
   const fetchProfile = async () => {
     setIsLoading(true);
     try {
-      const response = await mockApi.getMyProfile();
+      const response = await campusApi.getMyProfile();
       if (response.success && response.data) {
         setStudent(response.data);
         setFormData({
@@ -65,7 +65,7 @@ export const ProfilePage = () => {
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      const response = await mockApi.updateProfile(formData);
+      const response = await campusApi.updateProfile(formData);
       if (response.success) {
         success('Success', 'Profile updated successfully!');
         setIsEditing(false);
@@ -239,12 +239,12 @@ export const ProfilePage = () => {
                     name="email"
                     type="email"
                     value={formData.email}
-                    onChange={handleInputChange}
-                    disabled={!isEditing}
+                    disabled
                     required
                     placeholder="student@university.edu"
                     leftIcon={<Mail className="w-4 h-4" />}
                   />
+                  <p className="mt-1 text-xs text-slate-500">Contact an administrator to change your sign-in email.</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">Phone Number</label>
@@ -361,12 +361,8 @@ export const ProfilePage = () => {
               </Badge>
             </div>
             <div className="space-y-1">
-              <p className="text-sm text-slate-500">Enrollment Date</p>
-              <p className="font-medium text-slate-900">{formatDate(student.enrollmentDate)}</p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm text-slate-500">Last Login</p>
-              <p className="font-medium text-slate-900">{student.lastLogin ? formatDate(student.lastLogin) : 'Never'}</p>
+              <p className="text-sm text-slate-500">Academic Year</p>
+              <p className="font-medium text-slate-900">{student.academicYear}</p>
             </div>
             <div className="space-y-1">
               <p className="text-sm text-slate-500">Created At</p>

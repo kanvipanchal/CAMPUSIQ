@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -65,7 +65,7 @@ export const ManageStudentsPage = () => {
         },
       };
 
-      const response = await mockApi.getStudents(params);
+      const response = await campusApi.getStudents(params);
 
       if (response.success && response.data) {
         setStudents(response.data.data);
@@ -119,7 +119,7 @@ export const ManageStudentsPage = () => {
 
     setIsDeleting(true);
     try {
-      const response = await mockApi.deleteStudent(selectedStudent.id);
+      const response = await campusApi.deleteStudent(selectedStudent.id);
 
       if (response.success) {
         success('Deleted', 'Student deleted successfully');
@@ -138,7 +138,7 @@ export const ManageStudentsPage = () => {
 
   const handleToggleStatus = async (student: Student) => {
     try {
-      const response = await mockApi.updateStudent(student.id, { isActive: !student.isActive });
+      const response = await campusApi.updateStudent(student.id, { isActive: !student.isActive });
 
       if (response.success) {
         success('Updated', `Student ${student.isActive ? 'deactivated' : 'activated'} successfully`);

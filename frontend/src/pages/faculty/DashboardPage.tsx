@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -20,7 +20,7 @@ export const DashboardPage = () => {
     totalStudents: number;
     pendingAttendance: number;
     pendingMarks: number;
-    recentActivity: Activity[];
+    recentActivity?: Activity[];
   } | null>(null);
   const [myClasses, setMyClasses] = useState<Class[]>([]);
   const [mySubjects, setMySubjects] = useState<Subject[]>([]);
@@ -32,11 +32,11 @@ export const DashboardPage = () => {
     setIsLoading(true);
     try {
       const [statsRes, classesRes, subjectsRes, attendanceRes, marksRes] = await Promise.all([
-        mockApi.getFacultyStats(),
-        mockApi.getMyClasses(),
-        mockApi.getMySubjects(),
-        mockApi.getMyAttendance({ limit: 5, facultyId: 'current-faculty-id' }),
-        mockApi.getMyMarks({ limit: 5, facultyId: 'current-faculty-id' }),
+        campusApi.getFacultyStats(),
+        campusApi.getMyClasses(),
+        campusApi.getMySubjects(),
+        campusApi.getMyAttendance({ limit: 5, facultyId: 'current-faculty-id' }),
+        campusApi.getMyMarks({ limit: 5, facultyId: 'current-faculty-id' }),
       ]);
 
       if (statsRes.success && statsRes.data) {
@@ -49,10 +49,10 @@ export const DashboardPage = () => {
         setMySubjects(subjectsRes.data);
       }
       if (attendanceRes.success && attendanceRes.data) {
-        setRecentAttendance(attendanceRes.data);
+        setRecentAttendance(attendanceRes.data.data);
       }
       if (marksRes.success && marksRes.data) {
-        setRecentMarks(marksRes.data);
+        setRecentMarks(marksRes.data.data);
       }
     } catch (err) {
       error('Error', err instanceof Error ? err.message : 'Failed to fetch dashboard data');

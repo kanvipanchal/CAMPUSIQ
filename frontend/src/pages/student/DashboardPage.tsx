@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -35,13 +35,13 @@ export const DashboardPage = () => {
     setIsLoading(true);
     try {
       const [studentRes, statsRes, attendanceRes, marksRes, examsRes, classRes, subjectsRes] = await Promise.all([
-        mockApi.getMyProfile('current-student-id'),
-        mockApi.getMyAttendanceStats('current-student-id'),
-        mockApi.getMyAttendance('current-student-id', { limit: 5 }),
-        mockApi.getMyMarks('current-student-id', { limit: 5 }),
-        mockApi.getMyExams('current-student-id', { limit: 5 }),
-        mockApi.getMyClass('current-student-id'),
-        mockApi.getMySubjects('current-student-id'),
+        campusApi.getMyProfile('current-student-id'),
+        campusApi.getStudentDashboardStats(),
+        campusApi.getMyAttendance('current-student-id', { limit: 5 }),
+        campusApi.getMyStudentMarks('current-student-id', { limit: 5 }),
+        campusApi.getMyExams('current-student-id', { limit: 5 }),
+        campusApi.getMyClass('current-student-id'),
+        campusApi.getMySubjects('current-student-id'),
       ]);
 
       if (studentRes.success && studentRes.data) {
@@ -51,15 +51,10 @@ export const DashboardPage = () => {
         setStats(statsRes.data);
       }
       if (attendanceRes.success && attendanceRes.data) {
-        setRecentAttendance(attendanceRes.data);
+        setRecentAttendance(attendanceRes.data.data);
       }
       if (marksRes.success && marksRes.data) {
-        // Handle both Marks and MarksReport types
-        if (Array.isArray(marksRes.data)) {
-          setRecentMarks(marksRes.data as any[]);
-        } else if (marksRes.data && typeof marksRes.data === 'object') {
-          setRecentMarks(marksRes.data.data || []);
-        }
+        setRecentMarks(marksRes.data);
       }
       if (examsRes.success && examsRes.data) {
         // Filter upcoming exams

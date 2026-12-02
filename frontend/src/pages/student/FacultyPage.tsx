@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -18,8 +18,8 @@ export const FacultyPage = () => {
     setIsLoading(true);
     try {
       const [facultyRes, subjectsRes] = await Promise.all([
-        mockApi.getMyFaculty(),
-        mockApi.getMySubjects(),
+        campusApi.getMyFaculty(),
+        campusApi.getMySubjects(),
       ]);
 
       if (facultyRes.success && facultyRes.data) {

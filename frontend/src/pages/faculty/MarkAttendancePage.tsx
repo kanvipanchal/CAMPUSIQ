@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -43,10 +43,10 @@ export const MarkAttendancePage = () => {
     setIsLoading(true);
     try {
       const [studentsRes, classRes, subjectRes, historyRes] = await Promise.all([
-        mockApi.getStudents({ filters: { classId }, limit: 1000 }),
-        mockApi.getClassById(classId),
-        mockApi.getSubjectById(subjectId),
-        mockApi.getAttendance({ filters: { classId, subjectId }, limit: 1000, facultyId: 'current-faculty-id' }),
+        campusApi.getStudents({ filters: { classId }, limit: 1000 }),
+        campusApi.getClassById(classId),
+        campusApi.getSubjectById(subjectId),
+        campusApi.getAttendance({ filters: { classId, subjectId }, limit: 1000, facultyId: 'current-faculty-id' }),
       ]);
 
       if (studentsRes.success && studentsRes.data) {
@@ -68,7 +68,7 @@ export const MarkAttendancePage = () => {
       }
 
       if (historyRes.success && historyRes.data) {
-        setHistoryRecords(historyRes.data);
+        setHistoryRecords(historyRes.data.data);
       }
     } catch (err) {
       error('Error', err instanceof Error ? err.message : 'Failed to fetch data');
@@ -87,15 +87,15 @@ export const MarkAttendancePage = () => {
 
     const loadExistingAttendance = async () => {
       try {
-        const response = await mockApi.getAttendance({
+        const response = await campusApi.getAttendance({
           filters: { classId, subjectId, date: selectedDate },
           limit: 1000,
         });
 
-        if (response.success && response.data.length > 0) {
+        if (response.success && response.data && response.data.data.length > 0) {
           const existingRecords: Record<string, 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED'> = {};
           const existingRemarks: Record<string, string> = {};
-          response.data.forEach(record => {
+          response.data.data.forEach(record => {
             existingRecords[record.studentId] = record.status;
             if (record.remarks) existingRemarks[record.studentId] = record.remarks;
           });
@@ -121,9 +121,9 @@ export const MarkAttendancePage = () => {
   const fetchHistory = async () => {
     if (!classId || !subjectId) return;
     try {
-      const response = await mockApi.getAttendance({ filters: { classId, subjectId }, limit: 1000, facultyId: 'current-faculty-id' });
+      const response = await campusApi.getAttendance({ filters: { classId, subjectId }, limit: 1000, facultyId: 'current-faculty-id' });
       if (response.success && response.data) {
-        setHistoryRecords(response.data);
+        setHistoryRecords(response.data.data);
       }
     } catch (err) {
       error('Error', err instanceof Error ? err.message : 'Failed to load history');
@@ -147,7 +147,7 @@ export const MarkAttendancePage = () => {
         remarks: remarks[student.id] || '',
       }));
 
-      const response = await mockApi.markAttendance({
+      const response = await campusApi.markAttendance({
         subjectId,
         classId,
         date: selectedDate,
@@ -157,9 +157,9 @@ export const MarkAttendancePage = () => {
       if (response.success) {
         success('Success', 'Attendance marked successfully!');
         // Refresh history
-        const historyRes = await mockApi.getAttendance({ filters: { classId, subjectId }, limit: 1000 });
+        const historyRes = await campusApi.getAttendance({ filters: { classId, subjectId }, limit: 1000 });
         if (historyRes.success && historyRes.data) {
-          setHistoryRecords(historyRes.data);
+          setHistoryRecords(historyRes.data.data);
         }
       } else {
         error('Error', response.message || 'Failed to mark attendance');
@@ -174,9 +174,9 @@ export const MarkAttendancePage = () => {
   const handleViewHistory = async () => {
     setHistoryLoading(true);
     try {
-      const response = await mockApi.getAttendance({ filters: { classId, subjectId }, limit: 1000, facultyId: 'current-faculty-id' });
+      const response = await campusApi.getAttendance({ filters: { classId, subjectId }, limit: 1000, facultyId: 'current-faculty-id' });
       if (response.success && response.data) {
-        setHistoryRecords(response.data);
+        setHistoryRecords(response.data.data);
         setShowHistoryModal(true);
       }
     } catch (err) {

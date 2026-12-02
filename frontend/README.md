@@ -1,32 +1,36 @@
-# React + TypeScript + Vite
+# CampusIQ
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+## Local full-stack setup
 
-Currently, two official plugins are available:
+### Database
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Use an Oracle database and create a schema user with permission to create and alter tables. Run `database/schema.sql` once, followed by `database/sample-data.sql`, in that schema. The sample script creates the starter departments, classes, and subjects used by the registration and assignment screens.
 
-## React Compiler
+The backend also uses Hibernate `ddl-auto=update` to add or update mapped columns. It does not create an Oracle database or schema for you.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### Backend
 
-## Expanding the Oxlint configuration
+From the repository root, create a local backend environment file and edit it with your Oracle credentials and a random `JWT_SECRET` with at least 32 characters:
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+Set-Location frontend\backend
+Copy-Item .env.example .env
+notepad .env
+mvn spring-boot:run
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Spring imports `.env` when the backend starts from its directory. Replace `DATABASE_PASSWORD` with the actual password for the Oracle schema user and replace `JWT_SECRET` with a random value of at least 32 characters; otherwise startup will fail. A connection error such as `ORA-01005` means the password is missing or incorrect. Optionally set both bootstrap admin values to create an administrator on first startup; the password must be at least 12 characters. If the account already exists, startup leaves it unchanged. Local `.env` files are git-ignored.
+
+### Frontend
+
+From `frontend`:
+
+```powershell
+Copy-Item .env.example .env
+npm install
+npm run dev
+```
+
+Vite proxies `/api` requests to `http://localhost:8080`. Use the administrator credentials set above to sign in, then create faculty and students. The frontend CRUD, attendance, marks, reports, profile, and exam data use the Spring API and Oracle persistence.
+
+Password recovery is not available until an email/reset-token provider is configured; the backend returns an explicit `501` response for those operations.

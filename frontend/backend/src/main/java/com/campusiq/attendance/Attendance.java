@@ -3,13 +3,15 @@ package com.campusiq.attendance;
 import com.campusiq.subject.Subject;
 import com.campusiq.student.Student;
 import com.campusiq.faculty.Faculty;
+import com.campusiq.common.AuditedEntity;
 import jakarta.persistence.*;
 
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "ATTENDANCE")
-public class Attendance {
+@Table(name = "ATTENDANCE", uniqueConstraints =
+        @UniqueConstraint(columnNames = {"student_id", "subject_id", "attendance_date"}))
+public class Attendance extends AuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,8 +37,10 @@ public class Attendance {
     @Enumerated(EnumType.STRING)
     private AttendanceStatus status;
 
+    private String remarks;
+
     public enum AttendanceStatus {
-        PRESENT, ABSENT
+        PRESENT, ABSENT, LATE, EXCUSED
     }
 
     // Getters and setters
@@ -87,4 +91,7 @@ public class Attendance {
     public void setStatus(AttendanceStatus status) {
         this.status = status;
     }
+
+    public String getRemarks() { return remarks; }
+    public void setRemarks(String remarks) { this.remarks = remarks; }
 }

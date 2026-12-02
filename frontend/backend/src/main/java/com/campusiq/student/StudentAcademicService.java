@@ -24,11 +24,15 @@ public class StudentAcademicService {
         Map<String, Object> academicData = new HashMap<>();
 
         // Calculate attendance percentage
-        double attendancePercentage = attendanceRepository.findAttendancePercentageByStudentId(studentId);
+        java.util.List<com.campusiq.attendance.Attendance> attendance = attendanceRepository.findByStudent_Id(studentId);
+        double attendancePercentage = attendance.isEmpty() ? 0 : attendance.stream()
+                .filter(row -> row.getStatus() == com.campusiq.attendance.Attendance.AttendanceStatus.PRESENT ||
+                        row.getStatus() == com.campusiq.attendance.Attendance.AttendanceStatus.LATE).count() * 100.0 / attendance.size();
         academicData.put("attendancePercentage", attendancePercentage);
 
-        // Find subjects with low marks
-        Map<String, Double> lowMarksSubjects = marksRepository.findSubjectsWithLowMarks(studentId);
+        Map<String, Double> lowMarksSubjects = new HashMap<>();
+        marksRepository.findByStudent_Id(studentId).stream().filter(mark -> mark.getObtainedMarks() < 60)
+                .forEach(mark -> lowMarksSubjects.put(mark.getSubject().getName(), mark.getObtainedMarks()));
         academicData.put("lowMarksSubjects", lowMarksSubjects);
 
         return academicData;

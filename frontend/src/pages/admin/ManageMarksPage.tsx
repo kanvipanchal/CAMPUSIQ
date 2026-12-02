@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -76,10 +76,10 @@ export const ManageMarksPage = () => {
       };
 
       const [marksRes, studentsRes, subjectsRes, classesRes] = await Promise.all([
-        mockApi.getMarks(params),
-        mockApi.getStudents({ limit: 500, filters: { isActive: true } }),
-        mockApi.getSubjects({ limit: 200, filters: { isActive: true } }),
-        mockApi.getClasses({ limit: 100, filters: { isActive: true } }),
+        campusApi.getMarks(params),
+        campusApi.getStudents({ limit: 500, filters: { isActive: true } }),
+        campusApi.getSubjects({ limit: 200, filters: { isActive: true } }),
+        campusApi.getClasses({ limit: 100, filters: { isActive: true } }),
       ]);
 
       if (marksRes.success && marksRes.data) {
@@ -149,11 +149,11 @@ export const ManageMarksPage = () => {
         studentId: marksRecord.studentId,
         subjectId: marksRecord.subjectId,
         examType: marksRecord.examType,
-        marksObtained: String(marksRecord.marksObtained),
+        marksObtained: String(marksRecord.obtainedMarks),
         maxMarks: String(marksRecord.maxMarks),
-        examDate: marksRecord.examDate.split('T')[0],
-        academicYear: marksRecord.academicYear,
-        semester: marksRecord.semester,
+        examDate: (marksRecord.examDate || marksRecord.createdAt).split('T')[0],
+        academicYear: marksRecord.academicYear || marksRecord.subject?.academicYear || '',
+        semester: marksRecord.semester || marksRecord.subject?.semester || 1,
         remarks: marksRecord.remarks || '',
       });
       setErrors({});
@@ -197,7 +197,11 @@ export const ManageMarksPage = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
 
     if (errors[name]) {
-      setErrors(prev => ({ ...prev, [name]: undefined }));
+      setErrors(prev => {
+        const next = { ...prev };
+        delete next[name];
+        return next;
+      });
     }
 
     const error = validateField(name, value);
@@ -210,7 +214,7 @@ export const ManageMarksPage = () => {
     const newErrors: Record<string, string> = {};
 
     Object.keys(formData).forEach(key => {
-      const error = validateField(key, formData[key as keyof typeof formData]);
+      const error = validateField(key, String(formData[key as keyof typeof formData]));
       if (error) newErrors[key] = error;
     });
 
@@ -239,20 +243,28 @@ export const ManageMarksPage = () => {
     try {
       let response;
       if (mode === 'create') {
-        response = await mockApi.addMarks({
-          studentId: formData.studentId,
+        const selectedSubject = subjects.find(subject => subject.id === formData.subjectId);
+        if (!selectedSubject) {
+          error('Error', 'Select a subject assigned to a class');
+          return;
+        }
+        response = await campusApi.addMarks({
           subjectId: formData.subjectId,
+          classId: selectedSubject.classId,
           examType: formData.examType,
-          marksObtained: parseFloat(formData.marksObtained),
           maxMarks: parseFloat(formData.maxMarks),
           examDate: formData.examDate,
           academicYear: formData.academicYear,
           semester: formData.semester,
-          remarks: formData.remarks || undefined,
+          records: [{
+            studentId: formData.studentId,
+            obtainedMarks: parseFloat(formData.marksObtained),
+            remarks: formData.remarks || undefined,
+          }],
         });
       } else if (mode === 'edit' && selectedMarks) {
-        response = await mockApi.updateMarks(selectedMarks.id, {
-          marksObtained: parseFloat(formData.marksObtained),
+        response = await campusApi.updateMarks(selectedMarks.id, {
+          obtainedMarks: parseFloat(formData.marksObtained),
           maxMarks: parseFloat(formData.maxMarks),
           examDate: formData.examDate,
           remarks: formData.remarks || undefined,
@@ -421,7 +433,7 @@ export const ManageMarksPage = () => {
                   {marks.map((mark) => {
                     const student = findStudent(mark.studentId);
                     const subject = findSubject(mark.subjectId);
-                    const percentage = calculatePercentage(mark.marksObtained, mark.maxMarks);
+                    const percentage = calculatePercentage(mark.obtainedMarks, mark.maxMarks);
                     const grade = getGrade(percentage);
 
                     return (
@@ -453,7 +465,7 @@ export const ManageMarksPage = () => {
                           <Badge variant="info">{mark.examType}</Badge>
                         </TableCell>
                         <TableCell>
-                          <span className="font-mono text-sm">{mark.marksObtained} / {mark.maxMarks}</span>
+                          <span className="font-mono text-sm">{mark.obtainedMarks} / {mark.maxMarks}</span>
                         </TableCell>
                         <TableCell>
                           <span className="font-medium">{percentage}%</span>
@@ -463,7 +475,7 @@ export const ManageMarksPage = () => {
                             {grade}
                           </Badge>
                         </TableCell>
-                        <TableCell>{formatDate(mark.examDate, 'short')}</TableCell>
+                        <TableCell>{formatDate(mark.examDate || mark.createdAt)}</TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1">
                             <Button

@@ -1,13 +1,15 @@
 package com.campusiq.user;
 
 import jakarta.persistence.*;
+import com.campusiq.common.AuditedEntity;
 
 @Entity
 @Table(name = "USERS")
-public class User {
+public class User extends AuditedEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "user_id")
     private Long id;
 
     @Column(nullable = false, unique = true)
@@ -15,6 +17,9 @@ public class User {
 
     @Column(nullable = false)
     private String passwordHash;
+
+    @Column(nullable = false)
+    private Boolean active = true;
 
     @Column(nullable = false)
     @Enumerated(EnumType.STRING)
@@ -56,4 +61,7 @@ public class User {
     public void setRole(Role role) {
         this.role = role;
     }
+
+    public Boolean getActive() { return active; }
+    public void setActive(Boolean active) { this.active = active; }
 }

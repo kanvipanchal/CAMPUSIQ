@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -45,8 +45,8 @@ export const MarksHistoryPage = () => {
   const fetchSubjectsAndClasses = useCallback(async () => {
     try {
       const [subjectsRes, classesRes] = await Promise.all([
-        mockApi.getMySubjects('current-faculty-id'),
-        mockApi.getMyClasses('current-faculty-id'),
+        campusApi.getMySubjects('current-faculty-id'),
+        campusApi.getMyClasses('current-faculty-id'),
       ]);
 
       if (subjectsRes.success && subjectsRes.data) {
@@ -73,7 +73,7 @@ export const MarksHistoryPage = () => {
         ...(filters.dateTo && { endDate: filters.dateTo }),
       };
 
-      const response = await mockApi.getMarks(params);
+      const response = await campusApi.getMarks(params);
       if (response.success && response.data) {
         setMarksRecords(response.data.data);
         setTotalItems(response.data.total);
@@ -119,7 +119,7 @@ export const MarksHistoryPage = () => {
 
   const handleExport = async (format: 'csv' | 'pdf') => {
     try {
-      const response = await mockApi.getMarks({
+      const response = await campusApi.getMarks({
         ...queryParams,
         limit: 10000,
         ...(filters.subjectId && { subjectId: filters.subjectId }),

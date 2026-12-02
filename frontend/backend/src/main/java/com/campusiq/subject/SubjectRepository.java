@@ -5,4 +5,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface SubjectRepository extends JpaRepository<Subject, Long> {
+    java.util.List<Subject> findByClassEntity_Id(Long classId);
+    java.util.List<Subject> findByFaculty_Id(Long facultyId);
 }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -49,9 +49,9 @@ export const AttendancePage = () => {
   const fetchSubjectsAndClasses = useCallback(async () => {
     try {
       const [subjectsRes, classesRes, statsRes] = await Promise.all([
-        mockApi.getMySubjects(),
-        mockApi.getMyClass(),
-        mockApi.getMyAttendanceStats(),
+        campusApi.getMySubjects(),
+        campusApi.getMyClass(),
+        campusApi.getMyAttendanceStats(),
       ]);
 
       if (subjectsRes.success && subjectsRes.data) {
@@ -83,11 +83,11 @@ export const AttendancePage = () => {
         },
       };
 
-      const response = await mockApi.getMyAttendance(params);
+      const response = await campusApi.getMyAttendance(params);
       if (response.success && response.data) {
-        setAttendanceRecords(response.data);
-        setTotalItems(response.total);
-        setTotalPages(response.totalPages);
+        setAttendanceRecords(response.data.data);
+        setTotalItems(response.data.total);
+        setTotalPages(response.data.totalPages);
       } else {
         error('Error', response.message || 'Failed to fetch attendance records');
       }
@@ -129,14 +129,15 @@ export const AttendancePage = () => {
 
   const handleExport = async (format: 'csv' | 'pdf') => {
     try {
-      const response = await mockApi.getMyAttendance({
+      const response = await campusApi.getMyAttendance({
         ...queryParams,
         limit: 10000,
       });
 
       if (response.success && response.data) {
+        const records = response.data.data;
         if (format === 'csv') {
-          const csvData = response.data.map(record => ({
+          const csvData = records.map(record => ({
             Date: formatDate(record.date),
             Subject: record.subject?.name,
             'Subject Code': record.subject?.code,
@@ -150,7 +151,7 @@ export const AttendancePage = () => {
           success('Success', 'Attendance exported to CSV');
         } else {
           success('Info', 'PDF export requires additional library. CSV exported instead.');
-          const csvData = response.data.map(record => ({
+          const csvData = records.map(record => ({
             Date: formatDate(record.date),
             Subject: record.subject?.name,
             'Subject Code': record.subject?.code,

@@ -1,14 +1,15 @@
 package com.campusiq.faculty;
 
 import com.campusiq.user.User;
+import com.campusiq.department.Department;
+import com.campusiq.common.AuditedEntity;
 import jakarta.persistence.*;
 
 @Entity
 @Table(name = "FACULTY")
-public class Faculty {
+public class Faculty extends AuditedEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "faculty_id")
     private Long id;
 
@@ -31,6 +32,19 @@ public class Faculty {
 
     @Column(name = "designation")
     private String designation;
+
+    @Column(name = "employee_id", unique = true)
+    private String employeeId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "department_id")
+    private Department department;
+
+    private String qualification;
+    private Integer experience;
+    private java.time.LocalDate dateOfBirth;
+    private String gender;
+    private String address;
 
     // Getters and setters
     public Long getId() {
@@ -88,4 +102,19 @@ public class Faculty {
     public void setDesignation(String designation) {
         this.designation = designation;
     }
+
+    public String getEmployeeId() { return employeeId; }
+    public void setEmployeeId(String employeeId) { this.employeeId = employeeId; }
+    public Department getDepartment() { return department; }
+    public void setDepartment(Department department) { this.department = department; }
+    public String getQualification() { return qualification; }
+    public void setQualification(String qualification) { this.qualification = qualification; }
+    public Integer getExperience() { return experience; }
+    public void setExperience(Integer experience) { this.experience = experience; }
+    public java.time.LocalDate getDateOfBirth() { return dateOfBirth; }
+    public void setDateOfBirth(java.time.LocalDate dateOfBirth) { this.dateOfBirth = dateOfBirth; }
+    public String getGender() { return gender; }
+    public void setGender(String gender) { this.gender = gender; }
+    public String getAddress() { return address; }
+    public void setAddress(String address) { this.address = address; }
 }

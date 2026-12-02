@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { mockApi } from '../../services/mockApi';
+import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
@@ -10,11 +10,11 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '.
 import { Spinner } from '../../components/ui/Spinner';
 import { Calendar, Download, Filter, ChevronLeft, ChevronRight, Search, Award, TrendingUp, AlertCircle, CheckCircle } from 'lucide-react';
 import { formatDate, formatRelativeTime, calculatePercentage, calculateGrade, exportToCSV } from '../../utils';
-import type { Marks, Subject, Class, QueryParams, Exam } from '../../types';
+import type { MarksReport, Subject, Class, QueryParams, Exam } from '../../types';
 
 export const MarksPage = () => {
   const { success, error } = useToast();
-  const [marksRecords, setMarksRecords] = useState<Marks[]>([]);
+  const [marksRecords, setMarksRecords] = useState<MarksReport[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [classes, setClasses] = useState<Class[]>([]);
   const [exams, setExams] = useState<Exam[]>([]);
@@ -23,7 +23,7 @@ export const MarksPage = () => {
     averagePercentage: number;
     passedExams: number;
     failedExams: number;
-    currentGPA: number;
+    currentGPA: number | null;
   } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [totalItems, setTotalItems] = useState(0);
@@ -51,10 +51,10 @@ export const MarksPage = () => {
   const fetchSubjectsClassesExamsStats = useCallback(async () => {
     try {
       const [subjectsRes, classRes, examsRes, statsRes] = await Promise.all([
-        mockApi.getMySubjects(),
-        mockApi.getMyClass(),
-        mockApi.getMyExams(),
-        mockApi.getMyMarksStats(),
+        campusApi.getMySubjects(),
+        campusApi.getMyClass(),
+        campusApi.getMyExams(),
+        campusApi.getMyMarksStats(),
       ]);
 
       if (subjectsRes.success && subjectsRes.data) {
@@ -91,7 +91,7 @@ export const MarksPage = () => {
         },
       };
 
-      const response = await mockApi.getMyMarks(params);
+      const response = await campusApi.getMyStudentMarks(params);
       if (response.success && response.data) {
         setMarksRecords(response.data);
         setTotalItems(response.total);
@@ -137,7 +137,7 @@ export const MarksPage = () => {
 
   const handleExport = async (format: 'csv' | 'pdf') => {
     try {
-      const response = await mockApi.getMyMarks({
+      const response = await campusApi.getMyStudentMarks({
         ...queryParams,
         limit: 10000,
       });
@@ -217,7 +217,11 @@ export const MarksPage = () => {
   // Collect unique values for filters
   const examTypes = [...new Set(marksRecords.map(r => r.exam?.type).filter(Boolean))];
   const grades = ['O', 'A+', 'A', 'B+', 'B', 'C', 'D', 'F'];
-  const uniqueExams = [...new Map(marksRecords.map(r => [r.exam?.id, r.exam]).filter(([k]) => k)).values()];
+  const examsById = new Map<string, NonNullable<MarksReport['exam']>>();
+  marksRecords.forEach(({ exam }) => {
+    if (exam) examsById.set(exam.id, exam);
+  });
+  const uniqueExams = [...examsById.values()];
 
   return (
     <div className="space-y-6 animate-fadeIn">
@@ -299,7 +303,7 @@ export const MarksPage = () => {
               </div>
               <div>
                 <p className="text-sm font-medium text-primary-700">Current GPA</p>
-                <p className="text-2xl font-bold text-primary-600">{stats?.currentGPA || 0}</p>
+                <p className="text-2xl font-bold text-primary-600">{stats?.currentGPA ?? 'N/A'}</p>
               </div>
             </div>
           </CardContent>
