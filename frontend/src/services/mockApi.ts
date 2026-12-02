@@ -532,9 +532,10 @@ export const mockApi = {
 
   async registerFaculty(data: RegisterFacultyRequest): Promise<ApiResponse<Faculty>> {
     await sleep(500);
+    const { classIds, subjectIds, dateOfJoining, salary, panNumber, aadharNumber, bankAccountNumber, ifscCode, bloodGroup, emergencyContact, ...facultyData } = data;
     const faculty: Faculty = {
       id: generateId(),
-      ...data,
+      ...facultyData,
       role: 'FACULTY',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),

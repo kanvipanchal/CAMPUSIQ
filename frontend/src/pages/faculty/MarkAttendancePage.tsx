@@ -46,7 +46,7 @@ export const MarkAttendancePage = () => {
         mockApi.getStudents({ filters: { classId }, limit: 1000 }),
         mockApi.getClassById(classId),
         mockApi.getSubjectById(subjectId),
-        mockApi.getAttendance({ filters: { classId, subjectId }, limit: 1000 }),
+        mockApi.getAttendance({ filters: { classId, subjectId }, limit: 1000, facultyId: 'current-faculty-id' }),
       ]);
 
       if (studentsRes.success && studentsRes.data) {
@@ -118,6 +118,18 @@ export const MarkAttendancePage = () => {
     loadExistingAttendance();
   }, [selectedDate, classId, subjectId, students]);
 
+  const fetchHistory = async () => {
+    if (!classId || !subjectId) return;
+    try {
+      const response = await mockApi.getAttendance({ filters: { classId, subjectId }, limit: 1000, facultyId: 'current-faculty-id' });
+      if (response.success && response.data) {
+        setHistoryRecords(response.data);
+      }
+    } catch (err) {
+      error('Error', err instanceof Error ? err.message : 'Failed to load history');
+    }
+  };
+
   const handleAttendanceChange = (studentId: string, status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED') => {
     setAttendanceRecords(prev => ({ ...prev, [studentId]: status }));
   };
@@ -162,7 +174,7 @@ export const MarkAttendancePage = () => {
   const handleViewHistory = async () => {
     setHistoryLoading(true);
     try {
-      const response = await mockApi.getAttendance({ filters: { classId, subjectId }, limit: 1000 });
+      const response = await mockApi.getAttendance({ filters: { classId, subjectId }, limit: 1000, facultyId: 'current-faculty-id' });
       if (response.success && response.data) {
         setHistoryRecords(response.data);
         setShowHistoryModal(true);

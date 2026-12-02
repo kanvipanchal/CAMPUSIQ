@@ -100,6 +100,22 @@ export interface Subject {
   updatedAt: string;
 }
 
+// Exam
+export interface Exam {
+  id: string;
+  name: string;
+  type: 'MIDTERM' | 'FINAL' | 'QUIZ' | 'ASSIGNMENT' | 'PROJECT' | 'PRACTICAL';
+  subjectId: string;
+  subject?: Subject;
+  date: string;
+  maxMarks: number;
+  passingMarks: number;
+  duration?: number; // in minutes
+  isPublished: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // Attendance
 export interface Attendance {
   id: string;
@@ -261,6 +277,14 @@ export interface RegisterFacultyRequest {
   designation: string;
   qualification?: string;
   experience?: number;
+  dateOfJoining?: string;
+  salary?: number;
+  panNumber?: string;
+  aadharNumber?: string;
+  bankAccountNumber?: string;
+  ifscCode?: string;
+  bloodGroup?: string;
+  emergencyContact?: string;
   classIds?: string[];
   subjectIds?: string[];
 }

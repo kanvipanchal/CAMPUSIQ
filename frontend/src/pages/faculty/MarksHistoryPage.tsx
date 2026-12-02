@@ -12,6 +12,9 @@ import { Calendar, Download, Filter, ChevronLeft, ChevronRight, Search, Award } 
 import { formatDate, formatRelativeTime, calculatePercentage, calculateGrade, exportToCSV } from '../../utils';
 import type { Marks, Subject, Class, QueryParams } from '../../types';
 
+const EXAM_TYPES: Marks['examType'][] = ['MIDTERM', 'FINAL', 'QUIZ', 'ASSIGNMENT', 'PROJECT', 'PRACTICAL'];
+const GRADES = ['A+', 'A', 'B+', 'B', 'C', 'D', 'F'];
+
 export const MarksHistoryPage = () => {
   const { success, error } = useToast();
   const [marksRecords, setMarksRecords] = useState<Marks[]>([]);
@@ -33,7 +36,6 @@ export const MarksHistoryPage = () => {
   const [filters, setFilters] = useState({
     subjectId: '',
     classId: '',
-    examId: '',
     examType: '',
     grade: '',
     dateFrom: '',
@@ -43,8 +45,8 @@ export const MarksHistoryPage = () => {
   const fetchSubjectsAndClasses = useCallback(async () => {
     try {
       const [subjectsRes, classesRes] = await Promise.all([
-        mockApi.getMySubjects(),
-        mockApi.getMyClasses(),
+        mockApi.getMySubjects('current-faculty-id'),
+        mockApi.getMyClasses('current-faculty-id'),
       ]);
 
       if (subjectsRes.success && subjectsRes.data) {
@@ -61,24 +63,21 @@ export const MarksHistoryPage = () => {
   const fetchMarks = useCallback(async () => {
     setIsLoading(true);
     try {
-      const params: QueryParams = {
+      const params: QueryParams & { subjectId?: string; classId?: string; examType?: string; grade?: string; dateFrom?: string; dateTo?: string } = {
         ...queryParams,
-        filters: {
-          ...queryParams.filters,
-          ...(filters.subjectId && { subjectId: filters.subjectId }),
-          ...(filters.classId && { classId: filters.classId }),
-          ...(filters.examId && { examId: filters.examId }),
-          ...(filters.examType && { examType: filters.examType }),
-          ...(filters.dateFrom && { dateFrom: filters.dateFrom }),
-          ...(filters.dateTo && { dateTo: filters.dateTo }),
-        },
+        ...(filters.subjectId && { subjectId: filters.subjectId }),
+        ...(filters.classId && { classId: filters.classId }),
+        ...(filters.examType && { examType: filters.examType }),
+        ...(filters.grade && { grade: filters.grade }),
+        ...(filters.dateFrom && { startDate: filters.dateFrom }),
+        ...(filters.dateTo && { endDate: filters.dateTo }),
       };
 
-      const response = await mockApi.getMyMarks(params);
+      const response = await mockApi.getMarks(params);
       if (response.success && response.data) {
-        setMarksRecords(response.data);
-        setTotalItems(response.total);
-        setTotalPages(response.totalPages);
+        setMarksRecords(response.data.data);
+        setTotalItems(response.data.total);
+        setTotalPages(response.data.totalPages);
       } else {
         error('Error', response.message || 'Failed to fetch marks records');
       }
@@ -120,47 +119,47 @@ export const MarksHistoryPage = () => {
 
   const handleExport = async (format: 'csv' | 'pdf') => {
     try {
-      const response = await mockApi.getMyMarks({
+      const response = await mockApi.getMarks({
         ...queryParams,
         limit: 10000,
+        ...(filters.subjectId && { subjectId: filters.subjectId }),
+        ...(filters.classId && { classId: filters.classId }),
+        ...(filters.examType && { examType: filters.examType }),
+        ...(filters.grade && { grade: filters.grade }),
+        ...(filters.dateFrom && { startDate: filters.dateFrom }),
+        ...(filters.dateTo && { endDate: filters.dateTo }),
       });
 
       if (response.success && response.data) {
         if (format === 'csv') {
-          const csvData = response.data.map(record => ({
-            Exam: record.exam?.name,
-            'Exam Date': record.exam?.date ? formatDate(record.exam.date) : '',
-            'Exam Type': record.exam?.type,
+          const csvData = response.data.data.map(record => ({
+            'Exam Type': record.examType,
             Student: `${record.student?.firstName} ${record.student?.lastName}`,
             'Student ID': record.student?.studentId,
             Class: record.class?.name,
             Subject: record.subject?.name,
-            Obtained: record.marksObtained,
+            Obtained: record.obtainedMarks,
             'Max Marks': record.maxMarks,
-            Percentage: calculatePercentage(record.marksObtained, record.maxMarks).toFixed(1) + '%',
-            Grade: calculateGrade(calculatePercentage(record.marksObtained, record.maxMarks)),
-            Status: calculatePercentage(record.marksObtained, record.maxMarks) >=
-              (record.exam?.passingMarks ? (record.exam.passingMarks / record.exam.maxMarks) * 100 : 40) ? 'Pass' : 'Fail',
+            Percentage: calculatePercentage(record.obtainedMarks, record.maxMarks).toFixed(1) + '%',
+            Grade: record.grade || calculateGrade(calculatePercentage(record.obtainedMarks, record.maxMarks)),
+            Status: calculatePercentage(record.obtainedMarks, record.maxMarks) >= 40 ? 'Pass' : 'Fail',
             'Entered At': formatDate(record.createdAt),
           }));
           exportToCSV(csvData, `marks-history-${formatDate(new Date())}`);
           success('Success', 'Marks history exported to CSV');
         } else {
           success('Info', 'PDF export requires additional library. CSV exported instead.');
-          const csvData = response.data.map(record => ({
-            Exam: record.exam?.name,
-            'Exam Date': record.exam?.date ? formatDate(record.exam.date) : '',
-            'Exam Type': record.exam?.type,
+          const csvData = response.data.data.map(record => ({
+            'Exam Type': record.examType,
             Student: `${record.student?.firstName} ${record.student?.lastName}`,
             'Student ID': record.student?.studentId,
             Class: record.class?.name,
             Subject: record.subject?.name,
-            Obtained: record.marksObtained,
+            Obtained: record.obtainedMarks,
             'Max Marks': record.maxMarks,
-            Percentage: calculatePercentage(record.marksObtained, record.maxMarks).toFixed(1) + '%',
-            Grade: calculateGrade(calculatePercentage(record.marksObtained, record.maxMarks)),
-            Status: calculatePercentage(record.marksObtained, record.maxMarks) >=
-              (record.exam?.passingMarks ? (record.exam.passingMarks / record.exam.maxMarks) * 100 : 40) ? 'Pass' : 'Fail',
+            Percentage: calculatePercentage(record.obtainedMarks, record.maxMarks).toFixed(1) + '%',
+            Grade: record.grade || calculateGrade(calculatePercentage(record.obtainedMarks, record.maxMarks)),
+            Status: calculatePercentage(record.obtainedMarks, record.maxMarks) >= 40 ? 'Pass' : 'Fail',
             'Entered At': formatDate(record.createdAt),
           }));
           exportToCSV(csvData, `marks-history-${formatDate(new Date())}`);
@@ -173,10 +172,9 @@ export const MarksHistoryPage = () => {
 
   const getGradeColor = (grade: string) => {
     switch (grade) {
-      case 'O': return 'text-purple-600 bg-purple-100';
-      case 'A+': return 'text-blue-600 bg-blue-100';
-      case 'A': return 'text-cyan-600 bg-cyan-100';
-      case 'B+': return 'text-green-600 bg-green-100';
+      case 'A+': return 'text-green-600 bg-green-100';
+      case 'A': return 'text-blue-600 bg-blue-100';
+      case 'B+': return 'text-cyan-600 bg-cyan-100';
       case 'B': return 'text-emerald-600 bg-emerald-100';
       case 'C': return 'text-amber-600 bg-amber-100';
       case 'D': return 'text-orange-600 bg-orange-100';
@@ -200,11 +198,6 @@ export const MarksHistoryPage = () => {
       </div>
     );
   }
-
-  // Collect unique exam types from marks records
-  const examTypes = [...new Set(marksRecords.map(r => r.exam?.type).filter(Boolean))];
-  const grades = ['O', 'A+', 'A', 'B+', 'B', 'C', 'D', 'F'];
-  const exams = [...new Map(marksRecords.map(r => [r.exam?.id, r.exam]).filter(([k]) => k)).values()];
 
   return (
     <div className="space-y-6 animate-fadeIn">
@@ -253,21 +246,12 @@ export const MarksHistoryPage = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Exam</label>
-              <Select
-                value={filters.examId}
-                onChange={(e) => handleFilterChange('examId', e.target.value)}
-                placeholder="All Exams"
-                options={exams.map(e => ({ value: e.id, label: `${e.name} (${e.type}) - ${formatDate(e.date)}` }))}
-              />
-            </div>
-            <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Exam Type</label>
               <Select
                 value={filters.examType}
                 onChange={(e) => handleFilterChange('examType', e.target.value)}
                 placeholder="All Types"
-                options={examTypes.map(t => ({ value: t, label: t.charAt(0).toUpperCase() + t.slice(1) }))}
+                options={EXAM_TYPES.map(t => ({ value: t, label: t }))}
               />
             </div>
             <div>
@@ -276,7 +260,7 @@ export const MarksHistoryPage = () => {
                 value={filters.grade}
                 onChange={(e) => handleFilterChange('grade', e.target.value)}
                 placeholder="All Grades"
-                options={grades.map(g => ({ value: g, label: g }))}
+                options={GRADES.map(g => ({ value: g, label: g }))}
               />
             </div>
             <div>
@@ -307,7 +291,7 @@ export const MarksHistoryPage = () => {
           <div className="relative max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
             <Input
-              placeholder="Search by student name, ID, exam, class, subject..."
+              placeholder="Search by student name, ID, class, subject..."
               value={queryParams.search}
               onChange={handleSearch}
               className="pl-10"
@@ -329,117 +313,40 @@ export const MarksHistoryPage = () => {
             </div>
           ) : (
             <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>
-                      <button
-                        onClick={() => handleSort('examName')}
-                        className="flex items-center gap-1 hover:text-primary-500 transition-colors"
-                      >
-                        Exam
-                        {queryParams.sortBy === 'examName' && (
-                          queryParams.sortOrder === 'asc' ? (
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" /></svg>
-                          ) : (
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                          )
-                        )}
-                      </button>
-                    </TableHead>
-                    <TableHead>
-                      <button
-                        onClick={() => handleSort('examDate')}
-                        className="flex items-center gap-1 hover:text-primary-500 transition-colors"
-                      >
-                        Date
-                        {queryParams.sortBy === 'examDate' && (
-                          queryParams.sortOrder === 'asc' ? (
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" /></svg>
-                          ) : (
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-                          )
-                        )}
-                      </button>
-                    </TableHead>
-                    <TableHead>Student</TableHead>
-                    <TableHead>Student ID</TableHead>
-                    <TableHead>Class</TableHead>
-                    <TableHead>Subject</TableHead>
-                    <TableHead className="text-right">Obtained / Max</TableHead>
-                    <TableHead>Percentage</TableHead>
-                    <TableHead>Grade</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Entered At</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {marksRecords.map((record) => {
-                    const percentage = calculatePercentage(record.marksObtained, record.maxMarks);
-                    const grade = calculateGrade(percentage);
-                    const isPass = percentage >= (record.exam?.passingMarks ? (record.exam.passingMarks / record.exam.maxMarks) * 100 : 40);
-
-                    return (
-                      <TableRow key={record.id} hover>
-                        <TableCell className="font-medium">{record.exam?.name}</TableCell>
-                        <TableCell>{record.exam?.date ? formatDate(record.exam.date) : '-'}</TableCell>
-                        <TableCell className="font-medium">{record.student?.firstName} {record.student?.lastName}</TableCell>
-                        <TableCell>
-                          <code className="text-sm bg-slate-100 px-2 py-0.5 rounded">{record.student?.studentId}</code>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="secondary" className="text-xs">{record.class?.name}</Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="info" className="text-xs">{record.subject?.name}</Badge>
-                        </TableCell>
-                        <TableCell className="text-right font-mono font-medium">{record.marksObtained} / {record.maxMarks}</TableCell>
-                        <TableCell className="font-mono font-medium">{percentage.toFixed(1)}%</TableCell>
-                        <TableCell>
-                          <Badge className={getGradeColor(grade)}>{grade}</Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={isPass ? 'success' : 'danger'} dot>{isPass ? 'Pass' : 'Fail'}</Badge>
-                        </TableCell>
-                        <TableCell className="text-sm text-slate-500">{formatRelativeTime(record.createdAt)}</TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="px-6 py-4 border-t">
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm text-slate-500">
-                      Showing {((queryParams.page - 1) * queryParams.limit) + 1} to{' '}
-                      {Math.min(queryParams.page * queryParams.limit, totalItems)} of {totalItems} records
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handlePageChange(queryParams.page - 1)}
-                        disabled={queryParams.page === 1}
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </Button>
-                      <span className="px-3 text-sm font-medium text-slate-700">
-                        Page {queryParams.page} of {totalPages}
-                      </span>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handlePageChange(queryParams.page + 1)}
-                        disabled={queryParams.page === totalPages}
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              )}
+              <Table
+                columns={[
+                  { key: 'examType', header: 'Exam Type', render: (record: Marks) => <span className="font-medium">{record.examType}</span> },
+                  { key: 'student', header: 'Student', render: (record: Marks) => <span className="font-medium">{record.student?.firstName} {record.student?.lastName}</span> },
+                  { key: 'studentId', header: 'Student ID', render: (record: Marks) => <code className="text-sm bg-slate-100 px-2 py-0.5 rounded">{record.student?.studentId}</code> },
+                  { key: 'class', header: 'Class', render: (record: Marks) => <Badge variant="secondary" className="text-xs">{record.class?.name}</Badge> },
+                  { key: 'subject', header: 'Subject', render: (record: Marks) => <Badge variant="info" className="text-xs">{record.subject?.name}</Badge> },
+                  { key: 'marks', header: 'Obtained / Max', className: 'text-right', render: (record: Marks) => <span className="font-mono font-medium">{record.obtainedMarks} / {record.maxMarks}</span> },
+                  { key: 'percentage', header: 'Percentage', render: (record: Marks) => <span className="font-mono font-medium">{calculatePercentage(record.obtainedMarks, record.maxMarks).toFixed(1)}%</span> },
+                  { key: 'grade', header: 'Grade', render: (record: Marks) => {
+                      const percentage = calculatePercentage(record.obtainedMarks, record.maxMarks);
+                      const grade = record.grade || calculateGrade(percentage);
+                      return <Badge className={getGradeColor(grade)}>{grade}</Badge>;
+                    }
+                  },
+                  { key: 'status', header: 'Status', render: (record: Marks) => {
+                      const percentage = calculatePercentage(record.obtainedMarks, record.maxMarks);
+                      const isPass = percentage >= 40;
+                      return <Badge variant={isPass ? 'success' : 'danger'} dot>{isPass ? 'Pass' : 'Fail'}</Badge>;
+                    }
+                  },
+                  { key: 'createdAt', header: 'Entered At', render: (record: Marks) => <span className="text-sm text-slate-500">{formatRelativeTime(record.createdAt)}</span> },
+                ]}
+                data={marksRecords}
+                keyExtractor={(record: Marks) => record.id}
+                pagination={{
+                  currentPage: queryParams.page || 1,
+                  totalPages,
+                  onPageChange: handlePageChange,
+                  totalItems,
+                }}
+                sortConfig={{ key: queryParams.sortBy || 'createdAt', direction: queryParams.sortOrder || 'desc' }}
+                onSort={handleSort}
+              />
             </>
           )}
         </CardContent>

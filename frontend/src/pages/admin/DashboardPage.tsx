@@ -191,8 +191,8 @@ export const DashboardPage = () => {
           ))}
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="animate-pulse"><CardContent className="p-6 h-64" /></Card>
-          <Card className="animate-pulse"><CardContent className="p-6 h-64" /></Card>
+          <Card className="animate-pulse"><CardContent className="p-6 h-64"><div /></CardContent></Card>
+          <Card className="animate-pulse"><CardContent className="p-6 h-64"><div /></CardContent></Card>
         </div>
       </div>
     );
@@ -207,18 +207,18 @@ export const DashboardPage = () => {
           <p className="text-slate-500 mt-1">Here's what's happening with your campus today.</p>
         </div>
         <div className="flex gap-3">
-          <Button variant="outline" asChild>
-            <Link to="/admin/register-student">
+          <Link to="/admin/register-student">
+            <Button variant="outline">
               <UserPlus className="w-4 h-4 mr-2" />
               Register Student
-            </Link>
-          </Button>
-          <Button variant="primary" asChild>
-            <Link to="/admin/register-faculty">
+            </Button>
+          </Link>
+          <Link to="/admin/register-faculty">
+            <Button variant="primary">
               <UserPlus className="w-4 h-4 mr-2" />
               Register Faculty
-            </Link>
-          </Button>
+            </Button>
+          </Link>
         </div>
       </div>
 
@@ -268,42 +268,42 @@ export const DashboardPage = () => {
               <CardDescription>Common administrative tasks</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Button variant="outline" fullWidth asChild className="justify-start gap-3">
-                <Link to="/admin/register-student">
+              <Link to="/admin/register-student" className="w-full">
+                <Button variant="outline" fullWidth className="justify-start gap-3">
                   <UserPlus className="w-5 h-5" />
                   Register New Student
-                </Link>
-              </Button>
-              <Button variant="outline" fullWidth asChild className="justify-start gap-3">
-                <Link to="/admin/register-faculty">
+                </Button>
+              </Link>
+              <Link to="/admin/register-faculty" className="w-full">
+                <Button variant="outline" fullWidth className="justify-start gap-3">
                   <GraduationCap className="w-5 h-5" />
                   Register New Faculty
-                </Link>
-              </Button>
-              <Button variant="outline" fullWidth asChild className="justify-start gap-3">
-                <Link to="/admin/assign-faculty">
+                </Button>
+              </Link>
+              <Link to="/admin/assign-faculty" className="w-full">
+                <Button variant="outline" fullWidth className="justify-start gap-3">
                   <Users className="w-5 h-5" />
                   Assign Faculty to Classes
-                </Link>
-              </Button>
-              <Button variant="outline" fullWidth asChild className="justify-start gap-3">
-                <Link to="/admin/manage-marks">
+                </Button>
+              </Link>
+              <Link to="/admin/manage-marks" className="w-full">
+                <Button variant="outline" fullWidth className="justify-start gap-3">
                   <CheckCircle className="w-5 h-5" />
                   Manage Marks
-                </Link>
-              </Button>
-              <Button variant="outline" fullWidth asChild className="justify-start gap-3">
-                <Link to="/admin/attendance-reports">
+                </Button>
+              </Link>
+              <Link to="/admin/attendance-reports" className="w-full">
+                <Button variant="outline" fullWidth className="justify-start gap-3">
                   <Clock className="w-5 h-5" />
                   Attendance Reports
-                </Link>
-              </Button>
-              <Button variant="outline" fullWidth asChild className="justify-start gap-3">
-                <Link to="/admin/marks-reports">
+                </Button>
+              </Link>
+              <Link to="/admin/marks-reports" className="w-full">
+                <Button variant="outline" fullWidth className="justify-start gap-3">
                   <TrendingUp className="w-5 h-5" />
                   Marks Reports
-                </Link>
-              </Button>
+                </Button>
+              </Link>
             </CardContent>
           </Card>
 
@@ -342,9 +342,9 @@ export const DashboardPage = () => {
                 <CardTitle>Recent Students</CardTitle>
                 <CardDescription>Latest student registrations</CardDescription>
               </div>
-              <Button variant="outline" size="sm" asChild>
-                <Link to="/admin/manage-students">View All</Link>
-              </Button>
+              <Link to="/admin/manage-students">
+                <Button variant="outline" size="sm">View All</Button>
+              </Link>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
@@ -381,9 +381,9 @@ export const DashboardPage = () => {
                 <CardTitle>Recent Faculty</CardTitle>
                 <CardDescription>Latest faculty registrations</CardDescription>
               </div>
-              <Button variant="outline" size="sm" asChild>
-                <Link to="/admin/manage-faculty">View All</Link>
-              </Button>
+              <Link to="/admin/manage-faculty">
+                <Button variant="outline" size="sm">View All</Button>
+              </Link>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">

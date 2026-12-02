@@ -8,6 +8,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Spinner } from '../../components/ui/Spinner';
 import { Calendar, Users, BookOpen, Award, AlertTriangle, TrendingUp, Plus } from 'lucide-react';
 import { formatDate, formatRelativeTime } from '../../utils';
+import { Link } from 'react-router-dom';
 import type { Class, Subject, Attendance, Marks, Activity } from '../../types';
 
 export const DashboardPage = () => {
@@ -244,9 +245,9 @@ export const DashboardPage = () => {
               </CardTitle>
               <CardDescription>Classes assigned to you this semester</CardDescription>
             </div>
-            <Button variant="ghost" size="sm" asChild>
-              <a href="/faculty/my-classes">View All</a>
-            </Button>
+            <Link to="/faculty/my-classes">
+              <Button variant="outline" size="sm">View All</Button>
+            </Link>
           </CardHeader>
           <CardContent>
             {myClasses.length === 0 ? (
@@ -273,10 +274,10 @@ export const DashboardPage = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge variant="info">{cls.students?.length || 0} students</Badge>
-                        <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); handleMarkAttendance(cls.subjects?.[0]?.id || '', cls.id); }}>
+                        <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); handleMarkAttendance(cls.subjects?.[0]?.id || '', cls.id); }}>
                           <Calendar className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); handleEnterMarks(cls.subjects?.[0]?.id || '', cls.id); }}>
+                        <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); handleEnterMarks(cls.subjects?.[0]?.id || '', cls.id); }}>
                           <Award className="w-4 h-4" />
                         </Button>
                       </div>
@@ -284,9 +285,9 @@ export const DashboardPage = () => {
                   </div>
                 ))}
                 {myClasses.length > 5 && (
-                  <Button variant="ghost" fullWidth size="sm" asChild>
-                    <a href="/faculty/my-classes">View all {myClasses.length} classes</a>
-                  </Button>
+                  <Link to="/faculty/my-classes">
+                    <Button variant="outline" fullWidth size="sm">View all {myClasses.length} classes</Button>
+                  </Link>
                 )}
               </div>
             )}
@@ -306,9 +307,9 @@ export const DashboardPage = () => {
               </CardTitle>
               <CardDescription>Subjects you're teaching this semester</CardDescription>
             </div>
-            <Button variant="ghost" size="sm" asChild>
-              <a href="/faculty/my-subjects">View All</a>
-            </Button>
+            <Link to="/faculty/my-subjects">
+              <Button variant="outline" size="sm">View All</Button>
+            </Link>
           </CardHeader>
           <CardContent>
             {mySubjects.length === 0 ? (
@@ -330,10 +331,10 @@ export const DashboardPage = () => {
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge variant="secondary">{subject.class?.name || 'N/A'}</Badge>
-                        <Button variant="ghost" size="sm" onClick={() => handleMarkAttendance(subject.id, subject.classId)}>
+                        <Button variant="outline" size="sm" onClick={() => handleMarkAttendance(subject.id, subject.classId)}>
                           <Calendar className="w-4 h-4" />
                         </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleEnterMarks(subject.id, subject.classId)}>
+                        <Button variant="outline" size="sm" onClick={() => handleEnterMarks(subject.id, subject.classId)}>
                           <Award className="w-4 h-4" />
                         </Button>
                       </div>
@@ -341,9 +342,9 @@ export const DashboardPage = () => {
                   </div>
                 ))}
                 {mySubjects.length > 5 && (
-                  <Button variant="ghost" fullWidth size="sm" asChild>
-                    <a href="/faculty/my-subjects">View all {mySubjects.length} subjects</a>
-                  </Button>
+                  <Link to="/faculty/my-subjects">
+                    <Button variant="outline" fullWidth size="sm">View all {mySubjects.length} subjects</Button>
+                  </Link>
                 )}
               </div>
             )}
@@ -387,7 +388,7 @@ export const DashboardPage = () => {
                       <p className="text-xs text-slate-500 truncate">{activity.description}</p>
                     </div>
                     <div className="flex items-center gap-2 text-xs text-slate-500 flex-shrink-0">
-                      <span>{formatRelativeTime(activity.timestamp)}</span>
+                      <span>{formatRelativeTime(activity.timestamp || new Date())}</span>
                       {activity.userName && <span>by {activity.userName}</span>}
                     </div>
                   </div>

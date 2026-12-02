@@ -351,7 +351,7 @@ export const AttendanceHistoryPage = () => {
                       </TableCell>
                       <TableCell className="max-w-xs truncate">{record.remarks || '-'}</TableCell>
                       <TableCell className="text-sm text-slate-600">{record.markedByUser?.firstName} {record.markedByUser?.lastName}</TableCell>
-                      <TableCell className="text-sm text-slate-500">{formatRelativeTime(record.createdAt)}</TableCell>
+                      <TableCell className="text-sm text-slate-500">{formatRelativeTime(record.createdAt || new Date())}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

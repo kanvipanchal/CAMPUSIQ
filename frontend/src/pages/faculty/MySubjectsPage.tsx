@@ -18,7 +18,7 @@ export const MySubjectsPage = () => {
   const fetchSubjects = async () => {
     setIsLoading(true);
     try {
-      const response = await mockApi.getMySubjects();
+      const response = await mockApi.getMySubjects('current-faculty-id');
       if (response.success && response.data) {
         setSubjects(response.data);
       } else {

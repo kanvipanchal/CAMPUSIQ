@@ -70,6 +70,9 @@ export function getGrade(marks: number, maxMarks: number): string {
   return 'F';
 }
 
+// Alias for backward compatibility with EnterMarksPage
+export const calculateGrade = getGrade;
+
 export function getGradeColor(grade: string): string {
   switch (grade) {
     case 'A+':
@@ -182,8 +185,8 @@ export function formatFileSize(bytes: number): string {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
 }
 
-export function exportToCSV(data: Record<string, unknown>[], filename: string): void {
-  if (!data || data.length === 0) return;
+export function generateCSV(data: Record<string, unknown>[]): string {
+  if (!data || data.length === 0) return '';
 
   const headers = Object.keys(data[0]);
   const csvContent = [
@@ -202,6 +205,11 @@ export function exportToCSV(data: Record<string, unknown>[], filename: string): 
     ),
   ].join('\n');
 
+  return csvContent;
+}
+
+export function downloadCSV(csvContent: string, filename: string): void {
+  if (!csvContent) return;
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
   const url = URL.createObjectURL(blob);
@@ -212,6 +220,12 @@ export function exportToCSV(data: Record<string, unknown>[], filename: string): 
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+// Backward compatibility
+export function exportToCSV(data: Record<string, unknown>[], filename: string): void {
+  const csvContent = generateCSV(data);
+  downloadCSV(csvContent, filename);
 }
 
 export function sleep(ms: number): Promise<void> {

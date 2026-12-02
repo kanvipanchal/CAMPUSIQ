@@ -7,7 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { Badge } from '../../components/ui/Badge';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/Table';
+import { Table } from '../../components/ui/Table';
 import { Modal, ModalHeader, ModalTitle, ModalDescription, ModalContent, ModalFooter } from '../../components/ui/Modal';
 import { Spinner } from '../../components/ui/Spinner';
 import { Search, Filter, ChevronLeft, ChevronRight, Eye, ArrowLeft } from 'lucide-react';
@@ -135,7 +135,7 @@ export const StudentListPage = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" onClick={goBack} className="hidden sm:flex">
+          <Button variant="outline" size="sm" onClick={goBack} className="hidden sm:flex">
             <ArrowLeft className="w-4 h-4 mr-1" />
             Back
           </Button>
@@ -195,105 +195,52 @@ export const StudentListPage = () => {
             </div>
           ) : (
             <>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Student</TableHead>
-                    <TableHead>
-                      <button
-                        onClick={() => handleSort('studentId')}
-                        className="flex items-center gap-1 hover:text-primary-500 transition-colors"
-                      >
-                        Student ID
-                        {queryParams.sortBy === 'studentId' && (
-                          queryParams.sortOrder === 'asc' ? (
-                            <ChevronUp className="w-4 h-4" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4" />
-                          )
-                        )}
-                      </button>
-                    </TableHead>
-                    <TableHead>Roll Number</TableHead>
-                    <TableHead>Semester</TableHead>
-                    <TableHead>Batch</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {students.map((student) => (
-                    <TableRow key={student.id} hover>
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-medium">
-                            {getInitials(student.firstName, student.lastName)}
-                          </div>
-                          <div>
-                            <p className="font-medium text-slate-900">{student.firstName} {student.lastName}</p>
-                            <p className="text-xs text-slate-500">{student.email}</p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <code className="text-sm bg-slate-100 px-2 py-0.5 rounded">{student.studentId}</code>
-                      </TableCell>
-                      <TableCell>{student.rollNumber}</TableCell>
-                      <TableCell>
-                        <Badge variant="info">Sem {student.semester}</Badge>
-                      </TableCell>
-                      <TableCell>{student.batch}</TableCell>
-                      <TableCell>
-                        <Badge variant={student.isActive ? 'success' : 'secondary'} dot>
-                          {student.isActive ? 'Active' : 'Inactive'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleViewStudent(student)}
-                          aria-label="View student"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="px-6 py-4 border-t">
-                  <div className="flex items-center justify-between">
-                    <div className="text-sm text-slate-500">
-                      Showing {((queryParams.page - 1) * queryParams.limit) + 1} to{' '}
-                      {Math.min(queryParams.page * queryParams.limit, totalItems)} of {totalItems} students
+              <Table
+                columns={[
+                  { key: 'student', header: 'Student', render: (student: Student) => (
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-medium">
+                        {getInitials(student.firstName, student.lastName)}
+                      </div>
+                      <div>
+                        <p className="font-medium text-slate-900">{student.firstName} {student.lastName}</p>
+                        <p className="text-xs text-slate-500">{student.email}</p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handlePageChange(queryParams.page - 1)}
-                        disabled={queryParams.page === 1}
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </Button>
-                      <span className="px-3 text-sm font-medium text-slate-700">
-                        Page {queryParams.page} of {totalPages}
-                      </span>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handlePageChange(queryParams.page + 1)}
-                        disabled={queryParams.page === totalPages}
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              )}
+                  )},
+                  { key: 'studentId', header: 'Student ID', render: (student: Student) => (
+                    <code className="text-sm bg-slate-100 px-2 py-0.5 rounded">{student.studentId}</code>
+                  )},
+                  { key: 'rollNumber', header: 'Roll Number', render: (student: Student) => <span>{student.rollNumber}</span> },
+                  { key: 'semester', header: 'Semester', render: (student: Student) => <Badge variant="info">Sem {student.semester}</Badge> },
+                  { key: 'batch', header: 'Batch', render: (student: Student) => <span>{student.batch}</span> },
+                  { key: 'status', header: 'Status', render: (student: Student) => (
+                    <Badge variant={student.isActive ? 'success' : 'secondary'} dot>
+                      {student.isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                  )},
+                  { key: 'actions', header: 'Actions', className: 'text-right', render: (student: Student) => (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleViewStudent(student)}
+                      aria-label="View student"
+                    >
+                      <Eye className="w-4 h-4" />
+                    </Button>
+                  )},
+                ]}
+                data={students}
+                keyExtractor={(student: Student) => student.id}
+                pagination={{
+                  currentPage: queryParams.page || 1,
+                  totalPages,
+                  onPageChange: handlePageChange,
+                  totalItems,
+                }}
+                sortConfig={{ key: queryParams.sortBy || 'firstName', direction: queryParams.sortOrder || 'asc' }}
+                onSort={handleSort}
+              />
             </>
           )}
         </CardContent>
@@ -301,16 +248,3 @@ export const StudentListPage = () => {
     </div>
   );
 };
-
-// Helper icons for sorting
-const ChevronUp = ({ className }: { className?: string }) => (
-  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
-  </svg>
-);
-
-const ChevronDown = ({ className }: { className?: string }) => (
-  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-  </svg>
-);

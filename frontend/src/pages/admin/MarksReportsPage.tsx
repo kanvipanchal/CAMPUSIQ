@@ -625,7 +625,6 @@ export const MarksReportsPage = () => {
                         keyExtractor={(s) => s.studentId}
                         hoverable
                       />
-                    </Table>
                   </div>
                 </div>
               )}
@@ -634,36 +633,20 @@ export const MarksReportsPage = () => {
               {activeTab === 'subject-wise' && (
                 <div className="p-6">
                   <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Subject</TableHead>
-                          <TableHead>Code</TableHead>
-                          <TableHead className="text-right">Students</TableHead>
-                          <TableHead className="text-right">Avg %</TableHead>
-                          <TableHead className="text-right">Pass Rate</TableHead>
-                          <TableHead className="text-right">Highest</TableHead>
-                          <TableHead className="text-right">Lowest</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {reportData.subjectWise.map((subj) => (
-                          <TableRow key={subj.subjectId} hover>
-                            <TableCell className="font-medium">{subj.subjectName}</TableCell>
-                            <TableCell><code className="bg-slate-100 px-2 py-0.5 rounded text-sm">{subj.subjectCode}</code></TableCell>
-                            <TableCell className="text-right">{subj.totalStudents}</TableCell>
-                            <TableCell className="text-right font-bold">{subj.averagePercentage.toFixed(1)}%</TableCell>
-                            <TableCell className="text-right">
-                              <Badge variant={subj.passPercentage >= 75 ? 'success' : subj.passPercentage >= 50 ? 'warning' : 'danger'}>
-                                {subj.passPercentage.toFixed(1)}%
-                              </Badge>
-                            </TableCell>
-                            <TableCell className="text-right text-green-600 font-medium">{subj.highestMarks}%</TableCell>
-                            <TableCell className="text-right text-red-600 font-medium">{subj.lowestMarks}%</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
+                    <Table<typeof reportData.subjectWise[0]>
+                      columns={[
+                        { key: 'subjectName', header: 'Subject', className: 'font-medium' },
+                        { key: 'subjectCode', header: 'Code', render: (subj) => <code className="bg-slate-100 px-2 py-0.5 rounded text-sm">{subj.subjectCode}</code> },
+                        { key: 'totalStudents', header: 'Students', className: 'text-right' },
+                        { key: 'averagePercentage', header: 'Avg %', className: 'text-right font-bold', render: (subj) => `${subj.averagePercentage.toFixed(1)}%` },
+                        { key: 'passPercentage', header: 'Pass Rate', className: 'text-right', render: (subj) => <Badge variant={subj.passPercentage >= 75 ? 'success' : subj.passPercentage >= 50 ? 'warning' : 'danger'}> {subj.passPercentage.toFixed(1)}% </Badge> },
+                        { key: 'highestMarks', header: 'Highest', className: 'text-right text-green-600 font-medium', render: (subj) => `${subj.highestMarks}%` },
+                        { key: 'lowestMarks', header: 'Lowest', className: 'text-right text-red-600 font-medium', render: (subj) => `${subj.lowestMarks}%` }
+                      ]}
+                      data={reportData.subjectWise}
+                      keyExtractor={(subj) => subj.subjectId}
+                      hoverable
+                    />
                   </div>
                 </div>
               )}

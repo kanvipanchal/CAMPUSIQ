@@ -8,7 +8,6 @@ import { Select } from '../../components/ui/Select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../../components/ui/Card';
 import { Spinner } from '../../components/ui/Spinner';
 import { Loader2, ArrowLeft } from 'lucide-react';
-import type { Department } from '../../types';
 
 interface FormData {
   email: string;

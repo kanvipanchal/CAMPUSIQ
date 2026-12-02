@@ -9,51 +9,191 @@ import { Table } from '../../components/ui/Table';
 import { Badge } from '../../components/ui/Badge';
 import { Spinner } from '../../components/ui/Spinner';
 import { Download, Filter, BarChart2, Calendar, Users, AlertTriangle } from 'lucide-react';
-import { formatDate, formatRelativeTime } from '../../utils';
-import type { Attendance, Student, Class, Subject, QueryParams } from '../../types';
+import { formatDate, formatRelativeTime, generateCSV, downloadCSV } from '../../utils';
+import type { Attendance, Student, Class, Subject, QueryParams, AttendanceReport } from '../../types';
+
+// Type for the transformed report data
+interface TransformedReportData {
+  summary: {
+    totalStudents: number;
+    totalClasses: number;
+    averageAttendance: number;
+    lowAttendanceCount: number;
+  };
+  classWise: Array<{
+    classId: string;
+    className: string;
+    classCode: string;
+    totalStudents: number;
+    totalSessions: number;
+    averageAttendance: number;
+    lowAttendanceStudents: number;
+  }>;
+  studentWise: Array<{
+    studentId: string;
+    studentName: string;
+    studentIdNumber: string;
+    className: string;
+    totalClasses: number;
+    attendedClasses: number;
+    percentage: number;
+    status: 'GOOD' | 'WARNING' | 'CRITICAL';
+  }>;
+  subjectWise: Array<{
+    subjectId: string;
+    subjectName: string;
+    subjectCode: string;
+    totalSessions: number;
+    averageAttendance: number;
+  }>;
+  monthlyTrend: Array<{
+    month: string;
+    present: number;
+    absent: number;
+    percentage: number;
+  }>;
+}
+
+// Transform API response to the expected state structure
+const transformReportData = (attendanceReports: AttendanceReport[], classes: Class[], subjects: Subject[], students: Student[]): TransformedReportData => {
+  // Group by class
+  const classMap = new Map<string, { class: Class; reports: AttendanceReport[] }>();
+  attendanceReports.forEach(report => {
+    const student = report.student;
+    if (!student) return;
+    const classId = student.classId;
+    const cls = classes.find(c => c.id === classId);
+    if (!cls) return;
+    if (!classMap.has(classId)) {
+      classMap.set(classId, { class: cls, reports: [] });
+    }
+    classMap.get(classId)!.reports.push(report);
+  });
+
+  // Group by subject
+  const subjectMap = new Map<string, { subject: Subject; reports: AttendanceReport[] }>();
+  attendanceReports.forEach(report => {
+    const subjectId = report.subjectId;
+    const subject = subjects.find(s => s.id === subjectId);
+    if (!subject) return;
+    if (!subjectMap.has(subjectId)) {
+      subjectMap.set(subjectId, { subject, reports: [] });
+    }
+    subjectMap.get(subjectId)!.reports.push(report);
+  });
+
+  // Group by student
+  const studentMap = new Map<string, { student: Student; reports: AttendanceReport[] }>();
+  attendanceReports.forEach(report => {
+    const studentId = report.studentId;
+    const student = students.find(s => s.id === studentId);
+    if (!student) return;
+    if (!studentMap.has(studentId)) {
+      studentMap.set(studentId, { student, reports: [] });
+    }
+    studentMap.get(studentId)!.reports.push(report);
+  });
+
+  // Build classWise
+  const classWise = Array.from(classMap.values()).map(({ class: cls, reports }) => {
+    const totalStudents = new Set(reports.map(r => r.studentId)).size;
+    const totalSessions = new Set(reports.flatMap(r => r.records.map(rec => rec.date))).size;
+    const totalClasses = reports.reduce((sum, r) => sum + r.totalClasses, 0);
+    const attendedClasses = reports.reduce((sum, r) => sum + r.attendedClasses, 0);
+    const averageAttendance = totalClasses > 0 ? Math.round((attendedClasses / totalClasses) * 100) : 0;
+    const lowAttendanceStudents = reports.filter(r => r.percentage < 75).length;
+    return {
+      classId: cls.id,
+      className: cls.name,
+      classCode: cls.code,
+      totalStudents,
+      totalSessions,
+      averageAttendance,
+      lowAttendanceStudents,
+    };
+  });
+
+  // Build subjectWise
+  const subjectWise = Array.from(subjectMap.values()).map(({ subject, reports }) => {
+    const totalSessions = new Set(reports.flatMap(r => r.records.map(rec => rec.date))).size;
+    const totalClasses = reports.reduce((sum, r) => sum + r.totalClasses, 0);
+    const attendedClasses = reports.reduce((sum, r) => sum + r.attendedClasses, 0);
+    const averageAttendance = totalClasses > 0 ? Math.round((attendedClasses / totalClasses) * 100) : 0;
+    return {
+      subjectId: subject.id,
+      subjectName: subject.name,
+      subjectCode: subject.code,
+      totalSessions,
+      averageAttendance,
+    };
+  });
+
+  // Build studentWise
+  const studentWise = Array.from(studentMap.values()).map(({ student, reports }) => {
+    const totalClasses = reports.reduce((sum, r) => sum + r.totalClasses, 0);
+    const attendedClasses = reports.reduce((sum, r) => sum + r.attendedClasses, 0);
+    const percentage = totalClasses > 0 ? Math.round((attendedClasses / totalClasses) * 100) : 0;
+    const status = percentage >= 75 ? 'GOOD' : percentage >= 60 ? 'WARNING' : 'CRITICAL';
+    const cls = classes.find(c => c.id === student.classId);
+    return {
+      studentId: student.id,
+      studentName: `${student.firstName} ${student.lastName}`,
+      studentIdNumber: student.rollNumber || student.studentId,
+      className: cls?.name || 'Unknown',
+      totalClasses,
+      attendedClasses,
+      percentage,
+      status,
+    };
+  });
+
+  // Build monthlyTrend
+  const monthMap = new Map<string, { present: number; absent: number }>();
+  attendanceReports.forEach(report => {
+    report.records.forEach(record => {
+      const month = record.date.substring(0, 7); // YYYY-MM
+      if (!monthMap.has(month)) {
+        monthMap.set(month, { present: 0, absent: 0 });
+      }
+      const m = monthMap.get(month)!;
+      if (record.status === 'PRESENT' || record.status === 'LATE') {
+        m.present++;
+      } else if (record.status === 'ABSENT') {
+        m.absent++;
+      }
+    });
+  });
+
+  const monthlyTrend = Array.from(monthMap.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([month, { present, absent }]) => ({
+      month,
+      present,
+      absent,
+      percentage: (present + absent) > 0 ? Math.round((present / (present + absent)) * 100) : 0,
+    }));
+
+  // Summary
+  const totalStudents = new Set(attendanceReports.map(r => r.studentId)).size;
+  const totalClasses = classMap.size;
+  const allTotalClasses = attendanceReports.reduce((sum, r) => sum + r.totalClasses, 0);
+  const allAttendedClasses = attendanceReports.reduce((sum, r) => sum + r.attendedClasses, 0);
+  const averageAttendance = allTotalClasses > 0 ? Math.round((allAttendedClasses / allTotalClasses) * 100) : 0;
+  const lowAttendanceCount = attendanceReports.filter(r => r.percentage < 75).length;
+
+  return {
+    summary: { totalStudents, totalClasses, averageAttendance, lowAttendanceCount },
+    classWise,
+    studentWise,
+    subjectWise,
+    monthlyTrend,
+  };
+};
 
 export const AttendanceReportsPage = () => {
   const { success, error } = useToast();
-  const [reportData, setReportData] = useState<{
-    summary: {
-      totalStudents: number;
-      totalClasses: number;
-      averageAttendance: number;
-      lowAttendanceCount: number;
-    };
-    classWise: Array<{
-      classId: string;
-      className: string;
-      classCode: string;
-      totalStudents: number;
-      totalSessions: number;
-      averageAttendance: number;
-      lowAttendanceStudents: number;
-    }>;
-    studentWise: Array<{
-      studentId: string;
-      studentName: string;
-      studentIdNumber: string;
-      className: string;
-      totalClasses: number;
-      attendedClasses: number;
-      percentage: number;
-      status: 'GOOD' | 'WARNING' | 'CRITICAL';
-    }>;
-    subjectWise: Array<{
-      subjectId: string;
-      subjectName: string;
-      subjectCode: string;
-      totalSessions: number;
-      averageAttendance: number;
-    }>;
-    monthlyTrend: Array<{
-      month: string;
-      present: number;
-      absent: number;
-      percentage: number;
-    }>;
-  } | null>(null);
+  const [reportData, setReportData] = useState<TransformedReportData | null>(null);
+  const [rawAttendanceReports, setRawAttendanceReports] = useState<AttendanceReport[]>([]);
 
   const [isLoading, setIsLoading] = useState(true);
   const [filters, setFilters] = useState({
@@ -68,6 +208,7 @@ export const AttendanceReportsPage = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'class-wise' | 'student-wise' | 'subject-wise' | 'trends'>('overview');
   const [classes, setClasses] = useState<Class[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [students, setStudents] = useState<Student[]>([]);
 
   const fetchReport = useCallback(async () => {
     setIsLoading(true);
@@ -79,20 +220,34 @@ export const AttendanceReportsPage = () => {
         endDate: filters.endDate || undefined,
       };
 
-      const [reportRes, classesRes, subjectsRes] = await Promise.all([
+      const [reportRes, classesRes, subjectsRes, studentsRes] = await Promise.all([
         mockApi.getAttendanceReport(attendanceReportParams),
         mockApi.getClasses({ limit: 100, filters: { isActive: true } }),
         mockApi.getSubjects({ limit: 200, filters: { isActive: true } }),
+        mockApi.getStudents({ limit: 1000, filters: { isActive: true } }),
       ]);
 
       if (reportRes.success && reportRes.data) {
-        setReportData(reportRes.data);
+        setRawAttendanceReports(reportRes.data);
+        // Transform data after fetching classes, subjects, students
+        if (classesRes.success && subjectsRes.success && studentsRes.success) {
+          const transformed = transformReportData(
+            reportRes.data,
+            classesRes.data?.data || [],
+            subjectsRes.data?.data || [],
+            studentsRes.data?.data || []
+          );
+          setReportData(transformed);
+        }
       }
       if (classesRes.success && classesRes.data) {
         setClasses(classesRes.data.data);
       }
       if (subjectsRes.success && subjectsRes.data) {
         setSubjects(subjectsRes.data.data);
+      }
+      if (studentsRes.success && studentsRes.data) {
+        setStudents(studentsRes.data.data);
       }
     } catch (err) {
       error('Error', err instanceof Error ? err.message : 'Failed to fetch attendance report');
@@ -111,30 +266,35 @@ export const AttendanceReportsPage = () => {
 
   const handleExport = async (type: 'csv' | 'pdf') => {
     try {
-      // Use getAttendanceReport to get data, then export using utility
-      const params: QueryParams = {
-        page: 1,
-        limit: 1000,
-        filters: {
-          classId: filters.classId || '',
-          subjectId: filters.subjectId || '',
-          academicYear: filters.academicYear || '',
-          semester: filters.semester ? parseInt(filters.semester) : 0,
-          startDate: filters.startDate || '',
-          endDate: filters.endDate || '',
-        },
+      const attendanceReportParams = {
+        classId: filters.classId || undefined,
+        subjectId: filters.subjectId || undefined,
+        startDate: filters.startDate || undefined,
+        endDate: filters.endDate || undefined,
       };
 
-      const response = await mockApi.getAttendanceReport(params);
+      const response = await mockApi.getAttendanceReport(attendanceReportParams);
 
       if (response.success && response.data) {
-        // Convert to CSV
-        const { exportToCSV } = await import('../../utils');
         let csvData = '';
         let filename = '';
 
-        if (activeTab === 'student-wise' && reportData) {
-          csvData = exportToCSV(reportData.studentWise.map(s => ({
+        // We need to transform the data for export too
+        const [classesRes, subjectsRes, studentsRes] = await Promise.all([
+          mockApi.getClasses({ limit: 100, filters: { isActive: true } }),
+          mockApi.getSubjects({ limit: 200, filters: { isActive: true } }),
+          mockApi.getStudents({ limit: 1000, filters: { isActive: true } }),
+        ]);
+
+        const transformed = transformReportData(
+          response.data,
+          classesRes.data?.data || [],
+          subjectsRes.data?.data || [],
+          studentsRes.data?.data || []
+        );
+
+        if (activeTab === 'student-wise' && transformed) {
+          csvData = generateCSV(transformed.studentWise.map(s => ({
             'Student Name': s.studentName,
             'Student ID': s.studentIdNumber,
             'Class': s.className,
@@ -144,8 +304,8 @@ export const AttendanceReportsPage = () => {
             'Status': s.percentage >= 75 ? 'Good (≥75%)' : s.percentage >= 60 ? 'Warning (60-74%)' : 'Critical (<60%)'
           })));
           filename = `attendance-report-student-wise-${new Date().toISOString().split('T')[0]}.csv`;
-        } else if (activeTab === 'class-wise' && reportData) {
-          csvData = exportToCSV(reportData.classWise.map(c => ({
+        } else if (activeTab === 'class-wise' && transformed) {
+          csvData = generateCSV(transformed.classWise.map(c => ({
             'Class Name': c.className,
             'Class Code': c.classCode,
             'Total Students': c.totalStudents,
@@ -154,8 +314,8 @@ export const AttendanceReportsPage = () => {
             'Low Attendance Students': c.lowAttendanceStudents
           })));
           filename = `attendance-report-class-wise-${new Date().toISOString().split('T')[0]}.csv`;
-        } else if (activeTab === 'subject-wise' && reportData) {
-          csvData = exportToCSV(reportData.subjectWise.map(s => ({
+        } else if (activeTab === 'subject-wise' && transformed) {
+          csvData = generateCSV(transformed.subjectWise.map(s => ({
             'Subject Name': s.subjectName,
             'Subject Code': s.subjectCode,
             'Total Sessions': s.totalSessions,
@@ -163,8 +323,8 @@ export const AttendanceReportsPage = () => {
             'Status': s.averageAttendance >= 75 ? 'Good' : s.averageAttendance >= 60 ? 'Warning' : 'Critical'
           })));
           filename = `attendance-report-subject-wise-${new Date().toISOString().split('T')[0]}.csv`;
-        } else if (reportData) {
-          csvData = exportToCSV(reportData.monthlyTrend.map(m => ({
+        } else if (transformed) {
+          csvData = generateCSV(transformed.monthlyTrend.map(m => ({
             'Month': m.month,
             'Present': m.present,
             'Absent': m.absent,
@@ -175,15 +335,7 @@ export const AttendanceReportsPage = () => {
         }
 
         if (csvData) {
-          const blob = new Blob([csvData], { type: 'text/csv' });
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          window.URL.revokeObjectURL(url);
-          document.body.removeChild(a);
+          downloadCSV(csvData, filename);
           success('Exported', `Attendance report exported as CSV`);
         }
       } else {
@@ -233,7 +385,7 @@ export const AttendanceReportsPage = () => {
           </div>
         </div>
         <Card className="animate-pulse">
-          <CardContent className="p-6 h-96" />
+          <CardContent className="p-6 h-96"><div /></CardContent>
         </Card>
       </div>
     );

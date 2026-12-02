@@ -12,7 +12,9 @@ import { Modal, ModalHeader, ModalTitle, ModalDescription, ModalContent, ModalFo
 import { Spinner } from '../../components/ui/Spinner';
 import { Calendar, Save, Check, X, ArrowLeft, Filter, Award, AlertTriangle, Trash2, Edit2, Eye } from 'lucide-react';
 import { formatDate, calculatePercentage, calculateGrade } from '../../utils';
-import type { Student, Marks, Class, Subject, Exam } from '../../types';
+import type { Student, Marks, Class, Subject } from '../../types';
+
+const EXAM_TYPES: Marks['examType'][] = ['MIDTERM', 'FINAL', 'QUIZ', 'ASSIGNMENT', 'PROJECT', 'PRACTICAL'];
 
 export const EnterMarksPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -23,12 +25,11 @@ export const EnterMarksPage = () => {
   const subjectId = searchParams.get('subjectId') || '';
 
   const [students, setStudents] = useState<Student[]>([]);
-  const [exams, setExams] = useState<Exam[]>([]);
   const [classInfo, setClassInfo] = useState<Class | null>(null);
   const [subjectInfo, setSubjectInfo] = useState<Subject | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [selectedExamId, setSelectedExamId] = useState<string>('');
+  const [selectedExamType, setSelectedExamType] = useState<Marks['examType']>('MIDTERM');
   const [marksData, setMarksData] = useState<Record<string, { obtained: number; max: number }>>({});
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [historyRecords, setHistoryRecords] = useState<Marks[]>([]);
@@ -42,11 +43,10 @@ export const EnterMarksPage = () => {
 
     setIsLoading(true);
     try {
-      const [studentsRes, classRes, subjectRes, examsRes, marksRes] = await Promise.all([
+      const [studentsRes, classRes, subjectRes, marksRes] = await Promise.all([
         mockApi.getStudents({ filters: { classId }, limit: 1000 }),
         mockApi.getClassById(classId),
         mockApi.getSubjectById(subjectId),
-        mockApi.getExams({ filters: { subjectId }, limit: 100 }),
         mockApi.getMarks({ filters: { classId, subjectId }, limit: 1000 }),
       ]);
 
@@ -68,15 +68,6 @@ export const EnterMarksPage = () => {
         setSubjectInfo(subjectRes.data);
       }
 
-      if (examsRes.success && examsRes.data) {
-        setExams(examsRes.data);
-        // Auto-select first upcoming/past exam
-        const sortedExams = [...examsRes.data].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-        if (sortedExams.length > 0) {
-          setSelectedExamId(sortedExams[0].id);
-        }
-      }
-
       if (marksRes.success && marksRes.data) {
         setHistoryRecords(marksRes.data);
       }
@@ -91,21 +82,21 @@ export const EnterMarksPage = () => {
     fetchData();
   }, [fetchData]);
 
-  // Load existing marks for selected exam
+  // Load existing marks for selected exam type
   useEffect(() => {
-    if (!classId || !subjectId || !selectedExamId) return;
+    if (!classId || !subjectId || !selectedExamType) return;
 
     const loadExistingMarks = async () => {
       try {
         const response = await mockApi.getMarks({
-          filters: { classId, subjectId, examId: selectedExamId },
+          filters: { classId, subjectId, examType: selectedExamType },
           limit: 1000,
         });
 
         if (response.success && response.data.length > 0) {
           const existingMarks: Record<string, { obtained: number; max: number }> = {};
           response.data.forEach(record => {
-            existingMarks[record.studentId] = { obtained: record.marksObtained, max: record.maxMarks };
+            existingMarks[record.studentId] = { obtained: record.obtainedMarks, max: record.maxMarks };
           });
           setMarksData(prev => ({ ...prev, ...existingMarks }));
         } else {
@@ -122,7 +113,7 @@ export const EnterMarksPage = () => {
     };
 
     loadExistingMarks();
-  }, [selectedExamId, classId, subjectId, students]);
+  }, [selectedExamType, classId, subjectId, students]);
 
   const handleMarksChange = (studentId: string, field: 'obtained' | 'max', value: number) => {
     setMarksData(prev => ({
@@ -132,14 +123,8 @@ export const EnterMarksPage = () => {
   };
 
   const handleSubmit = async () => {
-    if (!selectedExamId) {
-      error('Error', 'Please select an exam');
-      return;
-    }
-
-    const selectedExam = exams.find(e => e.id === selectedExamId);
-    if (!selectedExam) {
-      error('Error', 'Selected exam not found');
+    if (!selectedExamType) {
+      error('Error', 'Please select an exam type');
       return;
     }
 
@@ -158,14 +143,15 @@ export const EnterMarksPage = () => {
     try {
       const records = students.map(student => ({
         studentId: student.id,
-        marksObtained: marksData[student.id]?.obtained || 0,
-        maxMarks: marksData[student.id]?.max || 100,
+        obtainedMarks: marksData[student.id]?.obtained || 0,
+        remarks: '',
       }));
 
       const response = await mockApi.enterMarks({
-        examId: selectedExamId,
+        examType: selectedExamType,
         subjectId,
         classId,
+        maxMarks: 100,
         records,
       });
 
@@ -203,10 +189,9 @@ export const EnterMarksPage = () => {
 
   const getGradeColor = (grade: string) => {
     switch (grade) {
-      case 'O': return 'text-purple-600 bg-purple-100';
-      case 'A+': return 'text-blue-600 bg-blue-100';
-      case 'A': return 'text-cyan-600 bg-cyan-100';
-      case 'B+': return 'text-green-600 bg-green-100';
+      case 'A+': return 'text-green-600 bg-green-100';
+      case 'A': return 'text-blue-600 bg-blue-100';
+      case 'B+': return 'text-cyan-600 bg-cyan-100';
       case 'B': return 'text-emerald-600 bg-emerald-100';
       case 'C': return 'text-amber-600 bg-amber-100';
       case 'D': return 'text-orange-600 bg-orange-100';
@@ -214,8 +199,6 @@ export const EnterMarksPage = () => {
       default: return 'text-slate-600 bg-slate-100';
     }
   };
-
-  const selectedExam = exams.find(e => e.id === selectedExamId);
 
   const goBack = () => {
     navigate(-1);
@@ -265,7 +248,7 @@ export const EnterMarksPage = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="sm" onClick={goBack} className="hidden sm:flex">
+          <Button variant="outline" size="sm" onClick={goBack} className="hidden sm:flex">
             <ArrowLeft className="w-4 h-4 mr-1" />
             Back
           </Button>
@@ -285,56 +268,23 @@ export const EnterMarksPage = () => {
         </div>
       </div>
 
-      {/* Exam Selector & Summary */}
+      {/* Exam Type Selector */}
       <Card>
         <CardContent className="p-6">
           <div className="flex flex-col lg:flex-row gap-6 items-start lg:items-center justify-between">
             <div className="flex items-center gap-4 flex-1">
               <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
                 <Award className="w-4 h-4 text-slate-400" />
-                Exam:
+                Exam Type:
               </label>
               <Select
-                value={selectedExamId}
-                onChange={(e) => setSelectedExamId(e.target.value)}
-                placeholder="Select an exam"
-                options={exams.map(e => ({ value: e.id, label: `${e.name} (${e.type}) - ${formatDate(e.date)} - ${e.maxMarks} marks` }))}
+                value={selectedExamType}
+                onChange={(e) => setSelectedExamType(e.target.value as Marks['examType'])}
+                placeholder="Select an exam type"
+                options={EXAM_TYPES.map(t => ({ value: t, label: t }))}
                 className="w-full md:w-80"
               />
             </div>
-
-            {selectedExam && (
-              <div className="flex flex-wrap gap-4">
-                <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg border">
-                  <Calendar className="w-5 h-5 text-slate-500" />
-                  <div>
-                    <p className="text-xs text-slate-500">Exam Date</p>
-                    <p className="font-medium text-slate-900">{formatDate(selectedExam.date)}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg border">
-                  <Award className="w-5 h-5 text-slate-500" />
-                  <div>
-                    <p className="text-xs text-slate-500">Type</p>
-                    <p className="font-medium text-slate-900 capitalize">{selectedExam.type}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg border">
-                  <Award className="w-5 h-5 text-slate-500" />
-                  <div>
-                    <p className="text-xs text-slate-500">Max Marks</p>
-                    <p className="font-medium text-slate-900">{selectedExam.maxMarks}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg border">
-                  <AlertTriangle className="w-5 h-5 text-slate-500" />
-                  <div>
-                    <p className="text-xs text-slate-500">Passing Marks</p>
-                    <p className="font-medium text-slate-900">{selectedExam.passingMarks}</p>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </CardContent>
       </Card>
@@ -350,13 +300,13 @@ export const EnterMarksPage = () => {
               <h3 className="text-lg font-medium text-slate-900 mb-1">No students enrolled</h3>
               <p className="text-slate-500">There are no students enrolled in this class yet.</p>
             </div>
-          ) : !selectedExamId ? (
+          ) : !selectedExamType ? (
             <div className="p-12 text-center">
               <div className="w-16 h-16 mx-auto mb-4 bg-slate-100 rounded-full flex items-center justify-center">
                 <Award className="w-8 h-8 text-slate-400" />
               </div>
-              <h3 className="text-lg font-medium text-slate-900 mb-1">Select an exam</h3>
-              <p className="text-slate-500">Please select an exam from the dropdown above to enter marks.</p>
+              <h3 className="text-lg font-medium text-slate-900 mb-1">Select an exam type</h3>
+              <p className="text-slate-500">Please select an exam type from the dropdown above to enter marks.</p>
             </div>
           ) : (
             <>
@@ -378,7 +328,7 @@ export const EnterMarksPage = () => {
                     const mark = marksData[student.id] || { obtained: 0, max: 100 };
                     const percentage = calculatePercentage(mark.obtained, mark.max);
                     const grade = calculateGrade(percentage);
-                    const isPass = percentage >= (selectedExam?.passingMarks ? (selectedExam.passingMarks / selectedExam.maxMarks) * 100 : 40);
+                    const isPass = percentage >= 40; // Default passing threshold
 
                     return (
                       <TableRow key={student.id} hover>
@@ -437,26 +387,22 @@ export const EnterMarksPage = () => {
               <div className="px-6 py-4 border-t bg-slate-50 flex items-center justify-between">
                 <div className="text-sm text-slate-600">
                   Total: <span className="font-medium">{students.length}</span> students
-                  {selectedExam && (
-                    <>
-                      {' | Pass: '}
-                      <span className="font-medium text-green-600">
-                        {students.filter(s => {
-                          const m = marksData[s.id] || { obtained: 0, max: 100 };
-                          const p = calculatePercentage(m.obtained, m.max);
-                          return p >= (selectedExam.passingMarks / selectedExam.maxMarks) * 100;
-                        }).length}
-                      </span>
-                      {' / Fail: '}
-                      <span className="font-medium text-red-600">
-                        {students.filter(s => {
-                          const m = marksData[s.id] || { obtained: 0, max: 100 };
-                          const p = calculatePercentage(m.obtained, m.max);
-                          return p < (selectedExam.passingMarks / selectedExam.maxMarks) * 100;
-                        }).length}
-                      </span>
-                    </>
-                  )}
+                  {' | Pass: '}
+                  <span className="font-medium text-green-600">
+                    {students.filter(s => {
+                      const m = marksData[s.id] || { obtained: 0, max: 100 };
+                      const p = calculatePercentage(m.obtained, m.max);
+                      return p >= 40;
+                    }).length}
+                  </span>
+                  {' / Fail: '}
+                  <span className="font-medium text-red-600">
+                    {students.filter(s => {
+                      const m = marksData[s.id] || { obtained: 0, max: 100 };
+                      const p = calculatePercentage(m.obtained, m.max);
+                      return p < 40;
+                    }).length}
+                  </span>
                 </div>
                 <Button
                   variant="primary"
@@ -464,7 +410,7 @@ export const EnterMarksPage = () => {
                   onClick={handleSubmit}
                   isLoading={isSubmitting}
                   leftIcon={isSubmitting ? undefined : <Save className="w-4 h-4" />}
-                  disabled={!selectedExamId}
+                  disabled={!selectedExamType}
                 >
                   {isSubmitting ? 'Saving...' : 'Save Marks'}
                 </Button>
@@ -500,8 +446,7 @@ export const EnterMarksPage = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Exam</TableHead>
-                  <TableHead>Date</TableHead>
+                  <TableHead>Exam Type</TableHead>
                   <TableHead>Student</TableHead>
                   <TableHead>Obtained / Max</TableHead>
                   <TableHead>Percentage</TableHead>
@@ -511,16 +456,15 @@ export const EnterMarksPage = () => {
               </TableHeader>
               <TableBody>
                 {historyRecords.map((record) => {
-                  const percentage = calculatePercentage(record.marksObtained, record.maxMarks);
+                  const percentage = calculatePercentage(record.obtainedMarks, record.maxMarks);
                   const grade = calculateGrade(percentage);
-                  const isPass = percentage >= (record.exam?.passingMarks ? (record.exam.passingMarks / record.exam.maxMarks) * 100 : 40);
+                  const isPass = percentage >= 40;
 
                   return (
                     <TableRow key={record.id} hover>
-                      <TableCell className="font-medium">{record.exam?.name}</TableCell>
-                      <TableCell>{record.exam?.date ? formatDate(record.exam.date) : '-'}</TableCell>
+                      <TableCell className="font-medium">{record.examType}</TableCell>
                       <TableCell className="font-medium">{record.student?.firstName} {record.student?.lastName}</TableCell>
-                      <TableCell>{record.marksObtained} / {record.maxMarks}</TableCell>
+                      <TableCell>{record.obtainedMarks} / {record.maxMarks}</TableCell>
                       <TableCell className="font-mono font-medium">{percentage.toFixed(1)}%</TableCell>
                       <TableCell><Badge className={getGradeColor(grade)}>{grade}</Badge></TableCell>
                       <TableCell><Badge variant={isPass ? 'success' : 'danger'} dot>{isPass ? 'Pass' : 'Fail'}</Badge></TableCell>

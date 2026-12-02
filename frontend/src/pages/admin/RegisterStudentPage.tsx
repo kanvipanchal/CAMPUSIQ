@@ -23,7 +23,7 @@ interface FormData {
   studentId: string;
   classId: string;
   department: string;
-  semester: number;
+  semester: string;
   academicYear: string;
   batch: string;
   rollNumber: string;
@@ -47,7 +47,7 @@ const initialFormData: FormData = {
   studentId: '',
   classId: '',
   department: '',
-  semester: 1,
+  semester: '1',
   academicYear: '',
   batch: '',
   rollNumber: '',
@@ -218,7 +218,7 @@ export const RegisterStudentPage = () => {
         studentId: formData.studentId,
         classId: formData.classId,
         department: formData.department,
-        semester: formData.semester,
+        semester: parseInt(formData.semester) || 1,
         academicYear: formData.academicYear,
         batch: formData.batch,
         rollNumber: formData.rollNumber,

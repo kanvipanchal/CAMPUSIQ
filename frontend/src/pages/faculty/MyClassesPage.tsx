@@ -18,7 +18,7 @@ export const MyClassesPage = () => {
   const fetchClasses = async () => {
     setIsLoading(true);
     try {
-      const response = await mockApi.getMyClasses();
+      const response = await mockApi.getMyClasses('current-faculty-id');
       if (response.success && response.data) {
         setClasses(response.data);
       } else {
