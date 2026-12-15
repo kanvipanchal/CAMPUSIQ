@@ -14,7 +14,7 @@ public class Faculty extends AuditedEntity {
     private Long id;
 
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "faculty_id", referencedColumnName = "user_id")
+    @JoinColumn(name = "faculty_id", referencedColumnName = "id")
     @MapsId
     private User user;
 

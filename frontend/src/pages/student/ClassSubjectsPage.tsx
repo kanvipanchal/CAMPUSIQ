@@ -3,9 +3,7 @@ import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
-import { Spinner } from '../../components/ui/Spinner';
-import { Users, BookOpen, Award, Building, Calendar, ChevronDown, ChevronUp } from 'lucide-react';
-import { formatDate } from '../../utils';
+import { Users, BookOpen, Shield, User, ChevronDown } from 'lucide-react';
 import type { Class, Subject, Faculty, Student } from '../../types';
 
 export const ClassSubjectsPage = () => {
@@ -105,7 +103,9 @@ export const ClassSubjectsPage = () => {
                 <p className="text-sm text-slate-500">Class Teacher</p>
               </div>
               <div className="text-center p-4 bg-white rounded-lg border">
-                <p className="text-3xl font-bold text-amber-600">{currentClass.totalCredits || 0}</p>
+                <p className="text-3xl font-bold text-amber-600">
+                  {subjects.reduce((total, subject) => total + (subject.credits || 0), 0)}
+                </p>
                 <p className="text-sm text-slate-500">Total Credits</p>
               </div>
             </div>
@@ -178,7 +178,7 @@ export const ClassSubjectsPage = () => {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {subjects.map((subject, index) => (
+                  {subjects.map(subject => (
                     <div
                       key={subject.id}
                       className="group border border-slate-200 rounded-lg overflow-hidden hover:border-primary-300 transition-colors"
@@ -197,7 +197,7 @@ export const ClassSubjectsPage = () => {
                           </div>
                         </div>
                         <div className="flex items-center gap-4 text-sm text-slate-500">
-                          <Badge variant="secondary">{subject.type}</Badge>
+                          <Badge variant="secondary">Sem {subject.semester}</Badge>
                           {subject.faculty && (
                             <span className="flex items-center gap-1">
                               <User className="w-3 h-3" />
@@ -212,8 +212,8 @@ export const ClassSubjectsPage = () => {
                         <div className="px-4 pb-4 border-t bg-slate-50 animate-slideDown">
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
                             <div className="space-y-1">
-                              <p className="text-xs text-slate-500">Subject Type</p>
-                              <p className="font-medium text-slate-900">{subject.type}</p>
+                              <p className="text-xs text-slate-500">Academic Year</p>
+                              <p className="font-medium text-slate-900">{subject.academicYear || 'Not set'}</p>
                             </div>
                             <div className="space-y-1">
                               <p className="text-xs text-slate-500">Credits</p>

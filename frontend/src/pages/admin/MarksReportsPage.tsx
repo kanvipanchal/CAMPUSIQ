@@ -6,67 +6,191 @@ import { Select } from '../../components/ui/Select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/Table';
 import { Badge } from '../../components/ui/Badge';
-import { Spinner } from '../../components/ui/Spinner';
 import { Download, Filter, BarChart2, Award, TrendingUp, AlertTriangle, FileText } from 'lucide-react';
-import { formatDate } from '../../utils';
-import type { Marks, Student, Class, Subject, QueryParams } from '../../types';
-import { Input } from '../../components/ui/Input';
+import { downloadBlob, getGrade } from '../../utils';
+import type { Class, MarksReport, Subject } from '../../types';
+
+interface MarksReportData {
+  summary: {
+    totalStudents: number;
+    totalSubjects: number;
+    averagePercentage: number;
+    passCount: number;
+    failCount: number;
+    pendingPublish: number;
+  };
+  classWise: Array<{
+    classId: string;
+    className: string;
+    classCode: string;
+    totalStudents: number;
+    totalSubjects: number;
+    averagePercentage: number;
+    passPercentage: number;
+    topPerformer: string;
+  }>;
+  studentWise: Array<{
+    studentId: string;
+    studentName: string;
+    studentIdNumber: string;
+    className: string;
+    totalSubjects: number;
+    averagePercentage: number;
+    passed: number;
+    failed: number;
+    status: 'PASS' | 'FAIL' | 'AT RISK';
+  }>;
+  subjectWise: Array<{
+    subjectId: string;
+    subjectName: string;
+    subjectCode: string;
+    totalStudents: number;
+    averagePercentage: number;
+    passPercentage: number;
+    highestMarks: number;
+    lowestMarks: number;
+  }>;
+  examWise: Array<{
+    examType: string;
+    totalStudents: number;
+    averagePercentage: number;
+    passPercentage: number;
+    highestPercentage: number;
+  }>;
+  gradeDistribution: Array<{
+    grade: string;
+    count: number;
+    percentage: number;
+  }>;
+}
+
+const marksPercentage = (mark: MarksReport) => (
+  Number.isFinite(mark.percentage)
+    ? mark.percentage
+    : mark.maxMarks > 0 ? (mark.obtainedMarks / mark.maxMarks) * 100 : 0
+);
+
+const isPassingMark = (mark: MarksReport) => {
+  const passingPercentage = mark.exam?.passingMarks && mark.exam.maxMarks > 0
+    ? (mark.exam.passingMarks / mark.exam.maxMarks) * 100
+    : 40;
+  return marksPercentage(mark) >= passingPercentage;
+};
+
+function groupMarks(records: MarksReport[], getKey: (mark: MarksReport) => string) {
+  const groups = new Map<string, MarksReport[]>();
+  records.forEach(mark => {
+    const key = getKey(mark);
+    const group = groups.get(key);
+    if (group) group.push(mark);
+    else groups.set(key, [mark]);
+  });
+  return groups;
+}
+
+function transformMarksReportData(records: MarksReport[]): MarksReportData {
+  const classKey = (mark: MarksReport) => mark.class?.id ?? mark.student?.classId ?? 'unknown';
+  const studentKey = (mark: MarksReport) => mark.studentId || mark.student?.id || 'unknown';
+  const subjectKey = (mark: MarksReport) => mark.subjectId || mark.subject?.id || 'unknown';
+  const average = (marks: MarksReport[]) => (
+    marks.length ? marks.reduce((sum, mark) => sum + marksPercentage(mark), 0) / marks.length : 0
+  );
+  const classGroups = groupMarks(records, classKey);
+  const studentGroups = groupMarks(records, studentKey);
+  const subjectGroups = groupMarks(records, subjectKey);
+  const examGroups = groupMarks(records, mark => mark.examType || 'Unknown');
+  const gradeGroups = groupMarks(records, mark => mark.grade || getGrade(mark.obtainedMarks, mark.maxMarks));
+  const highestPercentage = (marks: MarksReport[]) => marks.reduce(
+    (highest, mark) => Math.max(highest, marksPercentage(mark)), 0
+  );
+  const lowestPercentage = (marks: MarksReport[]) => marks.reduce(
+    (lowest, mark) => Math.min(lowest, marksPercentage(mark)), 100
+  );
+
+  const classWise = Array.from(classGroups, ([classId, marks]) => {
+    const classStudents = groupMarks(marks, studentKey);
+    const topPerformer = Array.from(classStudents.values())
+      .sort((left, right) => average(right) - average(left))[0]?.[0];
+    const passingCount = marks.filter(isPassingMark).length;
+    return {
+      classId,
+      className: marks[0].class?.name ?? marks[0].student?.class?.name ?? 'Unknown Class',
+      classCode: marks[0].class?.code ?? marks[0].student?.class?.code ?? '',
+      totalStudents: classStudents.size,
+      totalSubjects: new Set(marks.map(subjectKey)).size,
+      averagePercentage: average(marks),
+      passPercentage: marks.length ? (passingCount / marks.length) * 100 : 0,
+      topPerformer: topPerformer?.student
+        ? `${topPerformer.student.firstName} ${topPerformer.student.lastName}`.trim()
+        : 'N/A',
+    };
+  });
+
+  const studentWise = Array.from(studentGroups, ([studentId, marks]) => {
+    const passed = marks.filter(isPassingMark).length;
+    const failed = marks.length - passed;
+    const averagePercentage = average(marks);
+    const status: MarksReportData['studentWise'][number]['status'] =
+      averagePercentage >= 40 ? 'PASS' : passed > 0 ? 'AT RISK' : 'FAIL';
+    return {
+      studentId,
+      studentName: `${marks[0].student?.firstName ?? ''} ${marks[0].student?.lastName ?? ''}`.trim() || 'Unknown Student',
+      studentIdNumber: marks[0].student?.rollNumber || marks[0].student?.studentId || studentId,
+      className: marks[0].class?.name ?? marks[0].student?.class?.name ?? 'Unknown Class',
+      totalSubjects: new Set(marks.map(subjectKey)).size,
+      averagePercentage,
+      passed,
+      failed,
+      status,
+    };
+  });
+
+  const subjectWise = Array.from(subjectGroups, ([subjectId, marks]) => ({
+    subjectId,
+    subjectName: marks[0].subject?.name ?? 'Unknown Subject',
+    subjectCode: marks[0].subject?.code ?? '',
+    totalStudents: new Set(marks.map(studentKey)).size,
+    averagePercentage: average(marks),
+    passPercentage: marks.length ? (marks.filter(isPassingMark).length / marks.length) * 100 : 0,
+    highestMarks: highestPercentage(marks),
+    lowestMarks: lowestPercentage(marks),
+  }));
+
+  const examWise = Array.from(examGroups, ([examType, marks]) => ({
+    examType,
+    totalStudents: new Set(marks.map(studentKey)).size,
+    averagePercentage: average(marks),
+    passPercentage: marks.length ? (marks.filter(isPassingMark).length / marks.length) * 100 : 0,
+    highestPercentage: highestPercentage(marks),
+  }));
+
+  const gradeDistribution = Array.from(gradeGroups, ([grade, marks]) => ({
+    grade,
+    count: marks.length,
+    percentage: records.length ? (marks.length / records.length) * 100 : 0,
+  }));
+  const passingCount = records.filter(isPassingMark).length;
+
+  return {
+    summary: {
+      totalStudents: new Set(records.map(studentKey)).size,
+      totalSubjects: new Set(records.map(subjectKey)).size,
+      averagePercentage: average(records),
+      passCount: passingCount,
+      failCount: records.length - passingCount,
+      pendingPublish: records.filter(mark => !mark.isPublished).length,
+    },
+    classWise,
+    studentWise,
+    subjectWise,
+    examWise,
+    gradeDistribution,
+  };
+}
 
 export const MarksReportsPage = () => {
   const { success, error } = useToast();
-  const [reportData, setReportData] = useState<{
-    summary: {
-      totalStudents: number;
-      totalSubjects: number;
-      averagePercentage: number;
-      passCount: number;
-      failCount: number;
-      pendingPublish: number;
-    };
-    classWise: Array<{
-      classId: string;
-      className: string;
-      classCode: string;
-      totalStudents: number;
-      totalSubjects: number;
-      averagePercentage: number;
-      passPercentage: number;
-      topPerformer: string;
-    }>;
-    studentWise: Array<{
-      studentId: string;
-      studentName: string;
-      studentIdNumber: string;
-      className: string;
-      totalSubjects: number;
-      averagePercentage: number;
-      passed: number;
-      failed: number;
-      status: 'PASS' | 'FAIL' | 'AT RISK';
-    }>;
-    subjectWise: Array<{
-      subjectId: string;
-      subjectName: string;
-      subjectCode: string;
-      totalStudents: number;
-      averagePercentage: number;
-      passPercentage: number;
-      highestMarks: number;
-      lowestMarks: number;
-    }>;
-    examWise: Array<{
-      examType: string;
-      totalStudents: number;
-      averagePercentage: number;
-      passPercentage: number;
-      highestPercentage: number;
-    }>;
-    gradeDistribution: Array<{
-      grade: string;
-      count: number;
-      percentage: number;
-    }>;
-  } | null>(null);
+  const [reportData, setReportData] = useState<MarksReportData | null>(null);
 
   const [isLoading, setIsLoading] = useState(true);
   const [filters, setFilters] = useState({
@@ -86,29 +210,24 @@ export const MarksReportsPage = () => {
     setIsLoading(true);
     try {
       const marksReportParams = {
-        classId: filters.classId,
-        subjectId: filters.subjectId,
-        examType: filters.examType,
-        academicYear: filters.academicYear,
-        semester: filters.semester ? parseInt(filters.semester) : undefined,
-        isPublished: filters.isPublished === 'true' ? true : filters.isPublished === 'false' ? false : undefined,
+        classId: filters.classId || undefined,
+        subjectId: filters.subjectId || undefined,
+        examType: filters.examType || undefined,
+        academicYear: filters.academicYear || undefined,
+        semester: filters.semester ? Number(filters.semester) : undefined,
+        isPublished: filters.isPublished === '' ? undefined : filters.isPublished === 'true',
       };
-      // Remove undefined/null values
-      Object.keys(marksReportParams).forEach(key => {
-        if (marksReportParams[key] == null) {
-          delete marksReportParams[key];
-        }
-      });
 
       const [reportRes, classesRes, subjectsRes] = await Promise.all([
-        campusApi.getMarksReport(params),
+        campusApi.getMarksReport(marksReportParams),
         campusApi.getClasses({ limit: 100, filters: { isActive: true } }),
         campusApi.getSubjects({ limit: 200, filters: { isActive: true } }),
       ]);
 
-      if (reportRes.success && reportRes.data) {
-        setReportData(reportRes.data);
+      if (!reportRes.success || !reportRes.data) {
+        throw new Error(reportRes.message || 'Failed to fetch marks report');
       }
+      setReportData(transformMarksReportData(reportRes.data));
       if (classesRes.success && classesRes.data) {
         setClasses(classesRes.data.data);
       }
@@ -133,24 +252,17 @@ export const MarksReportsPage = () => {
   const handleExport = async (type: 'csv' | 'pdf') => {
     try {
       const response = await campusApi.exportMarksReport({
-        ...filters,
+        classId: filters.classId || undefined,
+        subjectId: filters.subjectId || undefined,
+        examType: filters.examType || undefined,
+        academicYear: filters.academicYear || undefined,
+        semester: filters.semester || undefined,
+        isPublished: filters.isPublished === '' ? undefined : filters.isPublished === 'true',
         format: type,
       });
 
-      if (response.success && response.data) {
-        const blob = new Blob([response.data], { type: type === 'csv' ? 'text/csv' : 'application/pdf' });
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `marks-report-${new Date().toISOString().split('T')[0]}.${type}`;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-        success('Exported', `Marks report exported as ${type.toUpperCase()}`);
-      } else {
-        error('Error', response.message || 'Failed to export report');
-      }
+      downloadBlob(response.data, `marks-report-${new Date().toISOString().split('T')[0]}.${type}`);
+      success('Exported', `Marks report exported as ${type.toUpperCase()}`);
     } catch (err) {
       error('Error', err instanceof Error ? err.message : 'Failed to export report');
     }

@@ -2,7 +2,7 @@ import React from 'react';
 import { cn } from '../../utils';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'danger' | 'success' | 'outline';
+  variant?: 'primary' | 'secondary' | 'danger' | 'success' | 'outline' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
   isLoading?: boolean;
   leftIcon?: React.ReactNode;
@@ -34,6 +34,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       danger: 'bg-red-500 text-white hover:bg-red-600 focus:ring-red-500',
       success: 'bg-green-500 text-white hover:bg-green-600 focus:ring-green-500',
       outline: 'border-2 border-primary-500 text-primary-500 hover:bg-primary-500 hover:text-white focus:ring-primary-500',
+      ghost: 'text-slate-600 hover:bg-slate-100 focus:ring-slate-400',
     };
 
     const sizes = {

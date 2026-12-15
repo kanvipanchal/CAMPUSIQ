@@ -21,6 +21,7 @@ import {
   Calendar,
   CheckSquare,
   TrendingUp,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -61,6 +62,12 @@ const adminNavItems: NavItem[] = [
     label: 'Manage Faculty',
     path: '/admin/manage-faculty',
     icon: <Users className="w-5 h-5" />,
+    roles: ['ADMIN'],
+  },
+  {
+    label: 'Departments & Courses',
+    path: '/admin/departments-courses',
+    icon: <BookOpen className="w-5 h-5" />,
     roles: ['ADMIN'],
   },
   {
@@ -178,6 +185,12 @@ const studentNavItems: NavItem[] = [
     roles: ['STUDENT'],
   },
   {
+    label: 'Academic Assistant',
+    path: '/student/academic-assistant',
+    icon: <Sparkles className="w-5 h-5" />,
+    roles: ['STUDENT'],
+  },
+  {
     label: 'Academic History',
     path: '/student/academic-history',
     icon: <TrendingUp className="w-5 h-5" />,
@@ -234,7 +247,7 @@ export const Sidebar = () => {
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed lg:static inset-y-0 left-0 z-40 bg-white border-r border-slate-200 transition-all duration-300 ease-in-out flex flex-col',
+          'fixed inset-y-0 left-0 z-40 bg-white border-r border-slate-200 transition-all duration-300 ease-in-out flex flex-col',
           'w-64',
           !collapsed && 'lg:w-64',
           collapsed && 'lg:w-20',

@@ -6,7 +6,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../..
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Spinner } from '../../components/ui/Spinner';
-import { Calendar, Users, BookOpen, Award, AlertTriangle, TrendingUp, BarChart3, Clock, CheckCircle, XCircle } from 'lucide-react';
+import { Calendar, Users, BookOpen, Award, AlertTriangle, TrendingUp, BarChart3, Clock, CheckCircle, XCircle, Sparkles } from 'lucide-react';
 import { formatDate, formatRelativeTime, calculatePercentage, calculateGrade } from '../../utils';
 import type { Student, Attendance, Marks, MarksReport, Class, Subject, Activity, Exam } from '../../types';
 
@@ -242,6 +242,23 @@ export const DashboardPage = () => {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="border-primary-200 bg-gradient-to-r from-primary-50 to-white">
+        <CardContent className="flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <Sparkles className="mt-1 h-6 w-6 text-primary-600" />
+            <div>
+              <h2 className="font-semibold text-slate-900">AI-Powered Academic Assistant</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Ask for feedback based on your attendance and published marks.
+              </p>
+            </div>
+          </div>
+          <Button variant="primary" onClick={() => navigate('/student/academic-assistant')}>
+            Open assistant
+          </Button>
+        </CardContent>
+      </Card>
 
       {/* Current Class & Subjects */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

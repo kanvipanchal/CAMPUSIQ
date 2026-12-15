@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/Button';
@@ -194,7 +194,26 @@ export const ManageMarksPage = () => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    if (name === 'studentId') {
+      const student = students.find(item => item.id === value);
+      setFormData(prev => ({
+        ...prev,
+        studentId: value,
+        subjectId: '',
+        academicYear: student?.academicYear || prev.academicYear,
+        semester: student?.semester || prev.semester,
+      }));
+    } else if (name === 'subjectId') {
+      const subject = subjects.find(item => item.id === value);
+      setFormData(prev => ({
+        ...prev,
+        subjectId: value,
+        academicYear: subject?.academicYear || prev.academicYear,
+        semester: subject?.semester || prev.semester,
+      }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
 
     if (errors[name]) {
       setErrors(prev => {
@@ -226,10 +245,22 @@ export const ManageMarksPage = () => {
         newErrors.marksObtained = 'Marks obtained cannot exceed max marks';
       }
     }
+    const selectedStudent = students.find(student => student.id === formData.studentId);
+    const selectedSubject = subjects.find(subject => subject.id === formData.subjectId);
+    if (selectedStudent && selectedSubject && selectedStudent.classId !== selectedSubject.classId) {
+      newErrors.subjectId = "Select a subject from the student's class";
+    }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
+
+  const availableSubjects = mode === 'create'
+    ? subjects.filter(subject => {
+        const student = students.find(item => item.id === formData.studentId);
+        return !student || subject.classId === student.classId;
+      })
+    : subjects.filter(subject => subject.classId === students.find(item => item.id === formData.studentId)?.classId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -509,14 +540,14 @@ export const ManageMarksPage = () => {
                 <TableFooter>
                   <div className="flex items-center justify-between">
                     <div className="text-sm text-slate-500">
-                      Showing {((queryParams.page - 1) * queryParams.limit) + 1} to{' '}
-                      {Math.min(queryParams.page * queryParams.limit, totalItems)} of {totalItems} records
+                      Showing {(((queryParams.page ?? 1) - 1) * (queryParams.limit ?? 10)) + 1} to{' '}
+                      {Math.min((queryParams.page ?? 1) * (queryParams.limit ?? 10), totalItems)} of {totalItems} records
                     </div>
                     <div className="flex items-center gap-2">
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handlePageChange(queryParams.page - 1)}
+                        onClick={() => handlePageChange((queryParams.page ?? 1) - 1)}
                         disabled={queryParams.page === 1}
                       >
                         <ChevronLeft className="w-4 h-4" />
@@ -527,7 +558,7 @@ export const ManageMarksPage = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handlePageChange(queryParams.page + 1)}
+                        onClick={() => handlePageChange((queryParams.page ?? 1) + 1)}
                         disabled={queryParams.page === totalPages}
                       >
                         <ChevronRight className="w-4 h-4" />
@@ -550,7 +581,7 @@ export const ManageMarksPage = () => {
           </ModalDescription>
         </ModalHeader>
         <ModalContent>
-          <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+          <form id="marks-form" onSubmit={handleSubmit} className="space-y-6" noValidate>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Select
                 label="Student *"
@@ -570,7 +601,7 @@ export const ManageMarksPage = () => {
                 onChange={handleChange}
                 onBlur={handleChange}
                 error={errors.subjectId}
-                options={subjects.map(s => ({ value: s.id, label: `${s.name} (${s.code}) - ${s.credits} credits` }))}
+                options={availableSubjects.map(s => ({ value: s.id, label: `${s.name} (${s.code}) - ${s.credits} credits` }))}
                 placeholder="Select subject"
                 disabled={mode === 'view'}
               />

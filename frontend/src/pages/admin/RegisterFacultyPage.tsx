@@ -8,6 +8,7 @@ import { Select } from '../../components/ui/Select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../../components/ui/Card';
 import { Spinner } from '../../components/ui/Spinner';
 import { Loader2, ArrowLeft } from 'lucide-react';
+import type { Department } from '../../types';
 
 interface FormData {
   email: string;
@@ -59,21 +60,6 @@ const initialFormData: FormData = {
   emergencyContact: '',
 };
 
-const departments = [
-  'Computer Science',
-  'Information Technology',
-  'Electronics & Communication',
-  'Mechanical Engineering',
-  'Civil Engineering',
-  'Electrical Engineering',
-  'Chemical Engineering',
-  'Biotechnology',
-  'Mathematics',
-  'Physics',
-  'Chemistry',
-  'Humanities',
-];
-
 const designations = [
   'Professor',
   'Associate Professor',
@@ -106,8 +92,18 @@ export const RegisterFacultyPage = () => {
   const navigate = useNavigate();
   const { success, error } = useToast();
   const [formData, setFormData] = useState<FormData>(initialFormData);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    campusApi.getDepartments()
+      .then(response => {
+        if (!response.success || !response.data) throw new Error(response.message || 'Departments could not be loaded');
+        setDepartments(response.data);
+      })
+      .catch(err => error('Unable to load departments', err instanceof Error ? err.message : 'An unexpected error occurred'));
+  }, [error]);
 
   const validateField = (name: keyof FormData, value: string): string | undefined => {
     switch (name) {
@@ -385,7 +381,7 @@ export const RegisterFacultyPage = () => {
               onChange={handleChange}
               onBlur={handleBlur}
               error={errors.department}
-              options={departments.map(d => ({ value: d, label: d }))}
+              options={departments.map(department => ({ value: department.name, label: department.name }))}
               placeholder="Select department"
             />
           </div>

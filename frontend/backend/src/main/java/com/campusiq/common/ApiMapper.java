@@ -2,6 +2,7 @@ package com.campusiq.common;
 
 import com.campusiq.attendance.Attendance;
 import com.campusiq.classes.ClassEntity;
+import com.campusiq.course.Course;
 import com.campusiq.faculty.Faculty;
 import com.campusiq.exam.Exam;
 import com.campusiq.marks.Marks;
@@ -62,10 +63,19 @@ public final class ApiMapper {
         return map("id", String.valueOf(c.getId()), "name", c.getName(), "code",
                 c.getCode() == null ? c.getName() : c.getCode(), "department",
                 c.getDepartment() == null ? null : c.getDepartment().getName(), "semester", c.getSemester(),
+                "courseId", c.getCourse() == null ? null : String.valueOf(c.getCourse().getId()),
+                "courseName", c.getCourse() == null ? null : c.getCourse().getName(),
                 "academicYear", c.getAcademicYear(), "batch", c.getBatch(), "facultyId",
                 c.getFaculty() == null ? null : String.valueOf(c.getFaculty().getId()),
                 "faculty", faculty(c.getFaculty()),
                 "createdAt", c.getCreatedAt(), "updatedAt", c.getUpdatedAt());
+    }
+
+    public static Map<String, Object> course(Course c) {
+        return map("id", String.valueOf(c.getId()), "name", c.getName(), "code", c.getCode(),
+                "departmentId", String.valueOf(c.getDepartment().getId()),
+                "department", c.getDepartment().getName(), "durationYears", c.getDurationYears(),
+                "semesterCount", c.getSemesterCount());
     }
 
     public static Map<String, Object> subject(Subject s) {
@@ -99,9 +109,22 @@ public final class ApiMapper {
                 "semester", m.getSubject().getSemester(),
                 "examType", m.getExaminationType(), "maxMarks", m.getMaximumMarks(),
                 "obtainedMarks", m.getObtainedMarks(), "examDate",
-                m.getExamDate() == null ? null : m.getExamDate().toString(), "grade", m.getGrade(),
+                m.getExamDate() == null ? null : m.getExamDate().toString(),
+                "grade", grade(m.getObtainedMarks(), m.getMaximumMarks()),
                 "isPublished", Boolean.TRUE.equals(m.getPublished()), "publishedAt", m.getPublishedAt(),
                 "publishedBy", m.getPublishedBy(), "remarks", m.getRemarks(), "createdAt", m.getCreatedAt(), "updatedAt", m.getUpdatedAt());
+    }
+
+    public static String grade(Double obtainedMarks, Double maximumMarks) {
+        double percentage = obtainedMarks == null || maximumMarks == null || maximumMarks <= 0
+                ? 0 : Math.round(obtainedMarks * 100.0 / maximumMarks);
+        if (percentage >= 90) return "A+";
+        if (percentage >= 80) return "A";
+        if (percentage >= 70) return "B+";
+        if (percentage >= 60) return "B";
+        if (percentage >= 50) return "C";
+        if (percentage >= 40) return "D";
+        return "F";
     }
 
     public static Map<String, Object> exam(Exam exam) {

@@ -4,6 +4,8 @@ import com.campusiq.attendance.Attendance;
 import com.campusiq.attendance.AttendanceRepository;
 import com.campusiq.classes.ClassEntity;
 import com.campusiq.classes.ClassRepository;
+import com.campusiq.course.Course;
+import com.campusiq.course.CourseRepository;
 import com.campusiq.common.ApiMapper;
 import com.campusiq.common.ApiResponse;
 import com.campusiq.department.Department;
@@ -52,15 +54,18 @@ public class CampusApiController {
     private final AttendanceRepository attendance;
     private final MarksRepository marks;
     private final DepartmentRepository departments;
+    private final CourseRepository courses;
     private final ExamRepository exams;
     private final PasswordEncoder passwords;
 
     public CampusApiController(UserRepository users, StudentRepository students, FacultyRepository faculty,
                                ClassRepository classes, SubjectRepository subjects, AttendanceRepository attendance,
-                               MarksRepository marks, DepartmentRepository departments, ExamRepository exams,
+                               MarksRepository marks, DepartmentRepository departments, CourseRepository courses,
+                               ExamRepository exams,
                                PasswordEncoder passwords) {
         this.users = users; this.students = students; this.faculty = faculty; this.classes = classes;
         this.subjects = subjects; this.attendance = attendance; this.marks = marks; this.departments = departments;
+        this.courses = courses;
         this.exams = exams; this.passwords = passwords;
     }
     private static String gender(String value) {
@@ -76,6 +81,108 @@ public class CampusApiController {
                 "totalClasses", classes.count(), "totalSubjects", subjects.count()));
     }
 
+    @GetMapping("/admin/departments")
+    public ApiResponse<List<Map<String, Object>>> adminDepartments() {
+        return ok("Departments loaded", departments.findAll().stream()
+                .sorted(Comparator.comparing(Department::getName, String.CASE_INSENSITIVE_ORDER))
+                .map(d -> map("id", String.valueOf(d.getId()), "name", d.getName())).toList());
+    }
+
+    @PostMapping("/admin/departments")
+    public ApiResponse<Map<String, Object>> createDepartment(@RequestBody Map<String, Object> input) {
+        String name = required(text(input, "name"), "name");
+        if (name.length() > 100) throw new IllegalArgumentException("Department name must be at most 100 characters");
+        if (departments.existsByNameIgnoreCase(name)) throw new IllegalArgumentException("Department already exists");
+        Department department = new Department();
+        department.setName(name);
+        department = departments.save(department);
+        return ok("Department created", map("id", String.valueOf(department.getId()), "name", department.getName()));
+    }
+
+    @GetMapping("/admin/courses")
+    public ApiResponse<List<Map<String, Object>>> adminCourses() {
+        return ok("Courses loaded", courses.findAll().stream()
+                .sorted(Comparator.comparing(Course::getName, String.CASE_INSENSITIVE_ORDER))
+                .map(ApiMapper::course).toList());
+    }
+
+    @PostMapping("/admin/courses")
+    public ApiResponse<Map<String, Object>> createCourse(@RequestBody Map<String, Object> input) {
+        String name = required(text(input, "name"), "name");
+        if (name.length() > 120) throw new IllegalArgumentException("Course name must be at most 120 characters");
+        String code = required(text(input, "code"), "code").toUpperCase(Locale.ROOT);
+        if (!code.matches("[A-Z0-9-]+") || code.length() > 12)
+            throw new IllegalArgumentException("Course code must be at most 12 letters, numbers or hyphens");
+        if (courses.existsByCodeIgnoreCase(code)) throw new IllegalArgumentException("Course code already exists");
+        Department department = entity(departments, text(input, "departmentId"), "Department");
+        int durationYears = positiveInt(text(input, "durationYears"), 0);
+        int semesterCount = positiveInt(text(input, "semesterCount"), 0);
+        if (durationYears < 1 || durationYears > 10) throw new IllegalArgumentException("durationYears must be between 1 and 10");
+        if (semesterCount < 1 || semesterCount > 20) throw new IllegalArgumentException("semesterCount must be between 1 and 20");
+
+        Course course = new Course();
+        course.setName(name);
+        course.setCode(code);
+        course.setDepartment(department);
+        course.setDurationYears(durationYears);
+        course.setSemesterCount(semesterCount);
+        course = courses.save(course);
+
+        int startYear = LocalDate.now().getYear();
+        for (int semester = 1; semester <= semesterCount; semester++) {
+            ClassEntity classEntity = new ClassEntity();
+            classEntity.setName(code + " - Semester " + semester);
+            classEntity.setCode(code + "-S" + semester);
+            classEntity.setDepartment(department);
+            classEntity.setCourse(course);
+            classEntity.setSemester(semester);
+            classEntity.setAcademicYear(startYear + "-" + (startYear + 1));
+            classEntity.setBatch(startYear + "-" + (startYear + durationYears));
+            classes.save(classEntity);
+        }
+        return ok("Course created", ApiMapper.course(course));
+    }
+
+    @PostMapping("/admin/courses/{courseId}/semesters/{semester}/subjects")
+    public ApiResponse<List<Map<String, Object>>> createCourseSubjects(
+            @PathVariable String courseId, @PathVariable int semester, @RequestBody Map<String, Object> input) {
+        Course course = entity(courses, courseId, "Course");
+        if (semester < 1 || semester > course.getSemesterCount())
+            throw new IllegalArgumentException("Semester is outside this course's duration");
+        Object value = input.get("subjects");
+        if (!(value instanceof List<?> rows) || rows.size() != 6)
+            throw new IllegalArgumentException("Each semester must have exactly six subjects");
+        ClassEntity classEntity = classes.findAll().stream()
+                .filter(c -> c.getCourse() != null && Objects.equals(c.getCourse().getId(), course.getId())
+                        && Objects.equals(c.getSemester(), semester))
+                .findFirst().orElseThrow(() -> new ResourceNotFoundException("Course semester class not found"));
+        if (!subjects.findByClassEntity_Id(classEntity.getId()).isEmpty())
+            throw new IllegalArgumentException("Subjects have already been added for this semester");
+
+        List<Map<String, Object>> created = new ArrayList<>();
+        Set<String> codes = new HashSet<>();
+        for (Object row : rows) {
+            if (!(row instanceof Map<?, ?> values)) throw new IllegalArgumentException("Each subject must be an object");
+            Map<String, Object> subjectInput = new HashMap<>();
+            values.forEach((key, item) -> subjectInput.put(String.valueOf(key), item));
+            String subjectName = required(text(subjectInput, "name"), "subject name");
+            String subjectCode = required(text(subjectInput, "code"), "subject code").toUpperCase(Locale.ROOT);
+            if (!codes.add(subjectCode) || subjects.findAll().stream().anyMatch(s -> s.getCode().equalsIgnoreCase(subjectCode)))
+                throw new IllegalArgumentException("Subject codes must be unique");
+            Subject subject = new Subject();
+            subject.setName(subjectName);
+            subject.setCode(subjectCode);
+            subject.setClassEntity(classEntity);
+            int credits = positiveInt(text(subjectInput, "credits"), 0);
+            if (credits < 1 || credits > 20) throw new IllegalArgumentException("Subject credits must be between 1 and 20");
+            subject.setCredits(credits);
+            subject.setSemester(semester);
+            subject.setAcademicYear(classEntity.getAcademicYear());
+            created.add(ApiMapper.subject(subjects.save(subject)));
+        }
+        return ok("Semester subjects created", created);
+    }
+
     @GetMapping("/admin/students")
     public ApiResponse<Map<String, Object>> adminStudents(@RequestParam Map<String, String> query) {
         return ok("Students loaded", page(filter(students.findAll().stream().map(ApiMapper::student).toList(), query), query));
@@ -89,8 +196,12 @@ public class CampusApiController {
         s.setUser(user); s.setEmail(user.getUsername()); s.setFirstName(input.firstName()); s.setLastName(input.lastName());
         s.setRollNumber(required(input.rollNumber(), "rollNumber"));
         s.setStudentCode(blank(input.studentId()) ? null : input.studentId());
-        s.setPhone(input.phone()); s.setDepartment(department(input.department()));
-        s.setClassEntity(entity(classes, input.classId(), "Class"));
+        s.setPhone(input.phone());
+        Department studentDepartment = department(input.department());
+        ClassEntity studentClass = entity(classes, input.classId(), "Class");
+        validateStudentEnrollment(studentDepartment, studentClass, input.semester());
+        s.setDepartment(studentDepartment);
+        s.setClassEntity(studentClass);
         s.setSemester(input.semester()); s.setAcademicYear(input.academicYear()); s.setBatch(input.batch());
         s.setParentName(input.parentName()); s.setParentPhone(input.parentPhone()); s.setParentEmail(input.parentEmail());
         if (!blank(input.dateOfBirth())) s.setDateOfBirth(parseDate(input.dateOfBirth(), "dateOfBirth"));
@@ -124,6 +235,8 @@ public class CampusApiController {
         setIfPresent(input, "parentPhone", s::setParentPhone, String::valueOf);
         setIfPresent(input, "parentEmail", s::setParentEmail, String::valueOf);
         if (input.containsKey("isActive")) s.getUser().setActive(Boolean.valueOf(text(input, "isActive")));
+        if (s.getClassEntity() != null && s.getDepartment() != null)
+            validateStudentEnrollment(s.getDepartment(), s.getClassEntity(), s.getSemester());
         return ok("Student updated", ApiMapper.student(students.save(s)));
     }
 
@@ -282,7 +395,11 @@ public class CampusApiController {
     @PostMapping("/admin/faculty/{facultyId}/assign-class")
     public ApiResponse<Void> assignFaculty(@PathVariable String facultyId, @RequestBody Map<String, Object> input) {
         Faculty f = entity(faculty, facultyId, "Faculty");
-        ClassEntity c = entity(classes, text(input, "classId"), "Class"); c.setFaculty(f);
+        ClassEntity c = entity(classes, text(input, "classId"), "Class");
+        if (f.getDepartment() == null || c.getDepartment() == null ||
+                !Objects.equals(f.getDepartment().getId(), c.getDepartment().getId()))
+            throw new IllegalArgumentException("Faculty department must match the selected class");
+        if (Boolean.parseBoolean(text(input, "isClassTeacher"))) c.setFaculty(f);
         Object ids = input.get("subjectIds");
         if (ids instanceof Collection<?> values) for (Object value : values) {
             Subject s = entity(subjects, String.valueOf(value), "Subject");
@@ -403,6 +520,18 @@ public class CampusApiController {
         return ok("Marks report loaded", reports);
     }
 
+    @GetMapping("/faculty/marks/export")
+    public ResponseEntity<byte[]> exportFacultyMarks(@RequestParam Map<String, String> query,
+            @AuthenticationPrincipal com.campusiq.auth.AuthUser principal) {
+        List<Map<String, Object>> assignedMarks = marks.findAll().stream()
+                .filter(mark -> mark.getSubject().getFaculty() != null &&
+                        Objects.equals(mark.getSubject().getFaculty().getId(), principal.getId()))
+                .map(ApiMapper::marks).toList();
+        List<Map<String, Object>> rows = filter(assignedMarks, query).stream()
+                .map(this::marksExportRow).toList();
+        return exportResponse(rows, "marks-history", query.get("format"));
+    }
+
     @GetMapping("/faculty/stats")
     public ApiResponse<Map<String, Object>> facultyStats(@AuthenticationPrincipal com.campusiq.auth.AuthUser principal) {
         List<Subject> mine = subjects.findByFaculty_Id(principal.getId());
@@ -415,15 +544,34 @@ public class CampusApiController {
 
     @GetMapping("/faculty/classes")
     public ApiResponse<List<Map<String, Object>>> facultyClasses(@AuthenticationPrincipal com.campusiq.auth.AuthUser principal) {
-        return ok("Classes loaded", classes.findAll().stream().filter(c -> c.getFaculty() != null &&
-                Objects.equals(c.getFaculty().getId(), principal.getId())).map(ApiMapper::classEntity).toList());
+        List<Subject> assignedSubjects = subjects.findByFaculty_Id(principal.getId());
+        Map<Long, ClassEntity> assignedClasses = new LinkedHashMap<>();
+        classes.findAll().stream().filter(c -> c.getFaculty() != null &&
+                Objects.equals(c.getFaculty().getId(), principal.getId()))
+                .forEach(c -> assignedClasses.put(c.getId(), c));
+        assignedSubjects.stream().map(Subject::getClassEntity).filter(Objects::nonNull)
+                .forEach(c -> assignedClasses.put(c.getId(), c));
+        List<Map<String, Object>> result = assignedClasses.values().stream().map(c -> {
+            Map<String, Object> classData = new LinkedHashMap<>(ApiMapper.classEntity(c));
+            classData.put("subjects", assignedSubjects.stream()
+                    .filter(subject -> subject.getClassEntity() != null &&
+                            Objects.equals(subject.getClassEntity().getId(), c.getId()))
+                    .map(ApiMapper::subject).toList());
+            return classData;
+        }).toList();
+        return ok("Classes loaded", result);
     }
 
     @GetMapping("/faculty/classes/{classId}/students")
     public ApiResponse<List<Map<String, Object>>> facultyClassStudents(@PathVariable String classId,
             @AuthenticationPrincipal com.campusiq.auth.AuthUser principal) {
         ClassEntity c = entity(classes, classId, "Class");
-        if (c.getFaculty() == null || !Objects.equals(c.getFaculty().getId(), principal.getId()))
+        boolean isClassTeacher = c.getFaculty() != null &&
+                Objects.equals(c.getFaculty().getId(), principal.getId());
+        boolean hasAssignedSubject = subjects.findByClassEntity_Id(c.getId()).stream()
+                .anyMatch(subject -> subject.getFaculty() != null &&
+                        Objects.equals(subject.getFaculty().getId(), principal.getId()));
+        if (!isClassTeacher && !hasAssignedSubject)
             throw new IllegalArgumentException("Class is not assigned to this faculty member");
         return ok("Students loaded", students.findByClassEntity_Id(c.getId()).stream().map(ApiMapper::student).toList());
     }
@@ -589,6 +737,13 @@ public class CampusApiController {
                 .filter(m -> matches(m.getSubject().getId(), query.get("subjectId")))
                 .filter(m -> matches(m.getSubject().getClassEntity().getId(), query.get("classId")))
                 .filter(m -> blank(query.get("examType")) || m.getExaminationType().equalsIgnoreCase(query.get("examType")))
+                .filter(m -> blank(query.get("academicYear")) ||
+                        (m.getSubject().getAcademicYear() != null &&
+                                m.getSubject().getAcademicYear().equalsIgnoreCase(query.get("academicYear"))))
+                .filter(m -> blank(query.get("semester")) ||
+                        String.valueOf(m.getSubject().getSemester()).equals(query.get("semester")))
+                .filter(m -> blank(query.get("isPublished")) ||
+                        Boolean.toString(Boolean.TRUE.equals(m.getPublished())).equalsIgnoreCase(query.get("isPublished")))
                 .map(m -> map("id", String.valueOf(m.getId()), "studentId", String.valueOf(m.getStudent().getId()), "student", ApiMapper.student(m.getStudent()),
                         "subjectId", String.valueOf(m.getSubject().getId()), "subject", ApiMapper.subject(m.getSubject()),
                         "class", ApiMapper.classEntity(m.getSubject().getClassEntity()),
@@ -601,7 +756,8 @@ public class CampusApiController {
                                 "maxMarks", m.getMaximumMarks()),
                         "academicYear", m.getSubject().getAcademicYear(), "semester", m.getSubject().getSemester(), "percentage",
                         m.getMaximumMarks() == 0 ? 0 : m.getObtainedMarks() * 100.0 / m.getMaximumMarks(),
-                        "grade", m.getGrade(), "isPublished", Boolean.TRUE.equals(m.getPublished()),
+                        "grade", ApiMapper.grade(m.getObtainedMarks(), m.getMaximumMarks()),
+                        "isPublished", Boolean.TRUE.equals(m.getPublished()),
                         "createdAt", m.getCreatedAt())).toList();
     }
 
@@ -665,6 +821,13 @@ public class CampusApiController {
         Department department = new Department();
         department.setName(name.trim());
         return departments.save(department);
+    }
+
+    private void validateStudentEnrollment(Department department, ClassEntity classEntity, Integer semester) {
+        if (classEntity.getDepartment() == null || !Objects.equals(classEntity.getDepartment().getId(), department.getId()))
+            throw new IllegalArgumentException("Student department must match the selected class");
+        if (classEntity.getSemester() != null && !Objects.equals(classEntity.getSemester(), semester))
+            throw new IllegalArgumentException("Student semester must match the selected class");
     }
 
     private User createUser(String email, String rawPassword, User.Role role) {
@@ -731,7 +894,7 @@ public class CampusApiController {
     }
 
     private Map<String, Object> page(List<Map<String, Object>> rows, Map<String, String> query) {
-        int page = positiveInt(query.get("page"), 1), limit = Math.min(positiveInt(query.get("limit"), 10), 100);
+        int page = positiveInt(query.get("page"), 1), limit = Math.min(positiveInt(query.get("limit"), 10), 500);
         List<Map<String, Object>> sorted = new ArrayList<>(rows);
         String sortBy = query.get("sortBy");
         if (!blank(sortBy)) {
@@ -760,6 +923,27 @@ public class CampusApiController {
         }
         return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + ".csv\"")
                 .contentType(MediaType.parseMediaType("text/csv")).body(csv.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private Map<String, Object> marksExportRow(Map<String, Object> mark) {
+        Map<?, ?> student = mark.get("student") instanceof Map<?, ?> value ? value : Map.of();
+        Map<?, ?> classInfo = mark.get("class") instanceof Map<?, ?> value ? value : Map.of();
+        Map<?, ?> subject = mark.get("subject") instanceof Map<?, ?> value ? value : Map.of();
+        double obtained = mark.get("obtainedMarks") instanceof Number value ? value.doubleValue() : 0;
+        double maximum = mark.get("maxMarks") instanceof Number value ? value.doubleValue() : 0;
+        double percentage = maximum > 0 ? obtained * 100.0 / maximum : 0;
+        return map("Exam Type", mark.get("examType"),
+                "Student", (Objects.toString(student.get("firstName"), "") + " " +
+                        Objects.toString(student.get("lastName"), "")).trim(),
+                "Student ID", student.get("studentId"),
+                "Class", classInfo.get("name"),
+                "Subject", subject.get("name"),
+                "Obtained", obtained,
+                "Max Marks", maximum,
+                "Percentage", String.format(Locale.ROOT, "%.1f%%", percentage),
+                "Grade", mark.get("grade"),
+                "Status", percentage >= 40 ? "Pass" : "Fail",
+                "Entered At", mark.get("createdAt"));
     }
 
     private ResponseEntity<byte[]> pdfResponse(List<Map<String, Object>> rows, String filename) {

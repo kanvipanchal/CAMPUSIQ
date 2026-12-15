@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
@@ -476,14 +476,14 @@ export const AttendancePage = () => {
                 <div className="px-6 py-4 border-t">
                   <div className="flex items-center justify-between">
                     <div className="text-sm text-slate-500">
-                      Showing {((queryParams.page - 1) * queryParams.limit) + 1} to{' '}
-                      {Math.min(queryParams.page * queryParams.limit, totalItems)} of {totalItems} records
+                      Showing {(((queryParams.page ?? 1) - 1) * (queryParams.limit ?? 10)) + 1} to{' '}
+                      {Math.min((queryParams.page ?? 1) * (queryParams.limit ?? 10), totalItems)} of {totalItems} records
                     </div>
                     <div className="flex items-center gap-2">
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handlePageChange(queryParams.page - 1)}
+                        onClick={() => handlePageChange((queryParams.page ?? 1) - 1)}
                         disabled={queryParams.page === 1}
                       >
                         <ChevronLeft className="w-4 h-4" />
@@ -494,7 +494,7 @@ export const AttendancePage = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handlePageChange(queryParams.page + 1)}
+                        onClick={() => handlePageChange((queryParams.page ?? 1) + 1)}
                         disabled={queryParams.page === totalPages}
                       >
                         <ChevronRight className="w-4 h-4" />

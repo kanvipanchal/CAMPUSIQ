@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
@@ -12,22 +12,7 @@ import { Modal, ModalHeader, ModalTitle, ModalDescription, ModalContent, ModalFo
 import { Spinner } from '../../components/ui/Spinner';
 import { Search, Filter, Plus, Edit, Trash2, Eye, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatDate, getInitials } from '../../utils';
-import type { Faculty, QueryParams } from '../../types';
-
-const departments = [
-  'Computer Science',
-  'Information Technology',
-  'Electronics & Communication',
-  'Mechanical Engineering',
-  'Civil Engineering',
-  'Electrical Engineering',
-  'Chemical Engineering',
-  'Biotechnology',
-  'Mathematics',
-  'Physics',
-  'Chemistry',
-  'Humanities',
-];
+import type { Department, Faculty, QueryParams } from '../../types';
 
 const designations = [
   'Professor',
@@ -45,6 +30,7 @@ export const ManageFacultyPage = () => {
   const navigate = useNavigate();
   const { success, error } = useToast();
   const [faculty, setFaculty] = useState<Faculty[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -66,6 +52,15 @@ export const ManageFacultyPage = () => {
   const [selectedFaculty, setSelectedFaculty] = useState<Faculty | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    campusApi.getDepartments()
+      .then(response => {
+        if (!response.success || !response.data) throw new Error(response.message || 'Departments could not be loaded');
+        setDepartments(response.data);
+      })
+      .catch(err => error('Unable to load departments', err instanceof Error ? err.message : 'An unexpected error occurred'));
+  }, [error]);
 
   const fetchFaculty = useCallback(async () => {
     setIsLoading(true);
@@ -173,11 +168,9 @@ export const ManageFacultyPage = () => {
           <h1 className="text-2xl font-bold text-slate-900">Manage Faculty</h1>
           <p className="text-slate-500 mt-1">View and manage all faculty records</p>
         </div>
-        <Button variant="primary" asChild>
-          <a href="/admin/register-faculty">
-            <Plus className="w-4 h-4 mr-2" />
-            Register Faculty
-          </a>
+        <Button type="button" variant="primary" onClick={() => navigate('/admin/register-faculty')}>
+          <Plus className="w-4 h-4 mr-2" />
+          Register Faculty
         </Button>
       </div>
 
@@ -202,7 +195,7 @@ export const ManageFacultyPage = () => {
                 label="Department"
                 value={filters.department}
                 onChange={(e) => handleFilterChange('department', e.target.value)}
-                options={departments.map(d => ({ value: d, label: d }))}
+                options={departments.map(department => ({ value: department.name, label: department.name }))}
                 placeholder="All Departments"
                 className="w-48"
               />
@@ -359,14 +352,14 @@ export const ManageFacultyPage = () => {
                 <TableFooter>
                   <div className="flex items-center justify-between">
                     <div className="text-sm text-slate-500">
-                      Showing {((queryParams.page - 1) * queryParams.limit) + 1} to{' '}
-                      {Math.min(queryParams.page * queryParams.limit, totalItems)} of {totalItems} faculty
+                      Showing {(((queryParams.page ?? 1) - 1) * (queryParams.limit ?? 10)) + 1} to{' '}
+                      {Math.min((queryParams.page ?? 1) * (queryParams.limit ?? 10), totalItems)} of {totalItems} faculty
                     </div>
                     <div className="flex items-center gap-2">
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handlePageChange(queryParams.page - 1)}
+                        onClick={() => handlePageChange((queryParams.page ?? 1) - 1)}
                         disabled={queryParams.page === 1}
                       >
                         <ChevronLeft className="w-4 h-4" />
@@ -377,7 +370,7 @@ export const ManageFacultyPage = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handlePageChange(queryParams.page + 1)}
+                        onClick={() => handlePageChange((queryParams.page ?? 1) + 1)}
                         disabled={queryParams.page === totalPages}
                       >
                         <ChevronRight className="w-4 h-4" />
@@ -403,8 +396,8 @@ export const ManageFacultyPage = () => {
           <ModalContent>
             <div className="p-4 bg-slate-50 rounded-lg">
               <p className="font-medium text-slate-900">{selectedFaculty.firstName} {selectedFaculty.lastName}</p>
-              <p className="text-sm text-slate-500">{selectedFaculty.employeeId} • {selectedFaculty.email}</p>
-              <p className="text-sm text-slate-500">{selectedFaculty.designation} • {selectedFaculty.department}</p>
+              <p className="text-sm text-slate-500">{selectedFaculty.employeeId} â€¢ {selectedFaculty.email}</p>
+              <p className="text-sm text-slate-500">{selectedFaculty.designation} â€¢ {selectedFaculty.department}</p>
             </div>
           </ModalContent>
         )}
@@ -412,7 +405,7 @@ export const ManageFacultyPage = () => {
           <Button variant="secondary" onClick={() => setIsDeleteModalOpen(false)}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={handleDelete} isLoading={isDeleting}>
+          <Button variant="danger" onClick={handleDelete} isLoading={isDeleting}>
             Delete Faculty
           </Button>
         </ModalFooter>

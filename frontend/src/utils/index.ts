@@ -5,7 +5,8 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatDate(date: string | Date, options?: Intl.DateTimeFormatOptions): string {
+export function formatDate(date: string | Date | undefined | null, options?: Intl.DateTimeFormatOptions): string {
+  if (!date) return '-';
   const d = new Date(date);
   return d.toLocaleDateString('en-IN', {
     day: '2-digit',
@@ -15,7 +16,8 @@ export function formatDate(date: string | Date, options?: Intl.DateTimeFormatOpt
   });
 }
 
-export function formatDateTime(date: string | Date): string {
+export function formatDateTime(date: string | Date | undefined | null): string {
+  if (!date) return '-';
   const d = new Date(date);
   return d.toLocaleString('en-IN', {
     day: '2-digit',
@@ -59,8 +61,10 @@ export function getAttendanceBgColor(percentage: number): string {
   return 'bg-red-100';
 }
 
-export function getGrade(marks: number, maxMarks: number): string {
-  const percentage = calculatePercentage(marks, maxMarks);
+export function getGrade(marksOrPercentage: number, maxMarks?: number): string {
+  const percentage = maxMarks === undefined
+    ? marksOrPercentage
+    : calculatePercentage(marksOrPercentage, maxMarks);
   if (percentage >= 90) return 'A+';
   if (percentage >= 80) return 'A';
   if (percentage >= 70) return 'B+';
@@ -70,8 +74,9 @@ export function getGrade(marks: number, maxMarks: number): string {
   return 'F';
 }
 
-// Alias for backward compatibility with EnterMarksPage
-export const calculateGrade = getGrade;
+export function calculateGrade(percentage: number): string {
+  return getGrade(percentage);
+}
 
 export function getGradeColor(grade: string): string {
   switch (grade) {
@@ -134,7 +139,7 @@ export function debounce<T extends (...args: unknown[]) => unknown>(
   func: T,
   wait: number
 ): (...args: Parameters<T>) => void {
-  let timeout: NodeJS.Timeout | null = null;
+  let timeout: ReturnType<typeof setTimeout> | null = null;
   return (...args: Parameters<T>) => {
     if (timeout) clearTimeout(timeout);
     timeout = setTimeout(() => func(...args), wait);
@@ -216,6 +221,17 @@ export function downloadCSV(csvContent: string, filename: string): void {
   link.setAttribute('href', url);
   link.setAttribute('download', `${filename}.csv`);
   link.style.visibility = 'hidden';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

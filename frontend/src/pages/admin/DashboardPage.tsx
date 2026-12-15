@@ -130,6 +130,7 @@ const RecentActivity = ({ activities }: { activities: Array<{ id: string; type: 
 export const DashboardPage = () => {
   const { user } = useAuth();
   const { info } = useToast();
+  const welcomeName = user?.firstName?.trim() || 'Administrator';
   const [stats, setStats] = useState<{
     totalStudents: number;
     totalFaculty: number;
@@ -203,7 +204,7 @@ export const DashboardPage = () => {
       {/* Welcome Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Welcome back, {user?.firstName}!</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Welcome back, {welcomeName}!</h1>
           <p className="text-slate-500 mt-1">Here's what's happening with your campus today.</p>
         </div>
         <div className="flex gap-3">

@@ -55,7 +55,7 @@ export const AssignFacultyPage = () => {
       try {
         const [facultyRes, classesRes, subjectsRes, assignmentsRes] = await Promise.all([
           campusApi.getFaculty({ limit: 100, filters: { isActive: true } }),
-          campusApi.getClasses({ limit: 100, filters: { isActive: true } }),
+          campusApi.getClasses({ limit: 500, filters: { isActive: true } }),
           campusApi.getSubjects({ limit: 200, filters: { isActive: true } }),
           campusApi.getFacultyAssignments(),
         ]);
@@ -95,7 +95,7 @@ export const AssignFacultyPage = () => {
       setFilteredSubjects([]);
       setFormData(prev => ({ ...prev, subjectId: '' }));
     }
-  }, [formData.classId, subjects]);
+  }, [formData.classId, formData.subjectId, subjects]);
 
   const validateField = (name: keyof AssignmentFormData, value: string | number | boolean): string | undefined => {
     switch (name) {
@@ -126,7 +126,20 @@ export const AssignFacultyPage = () => {
       newValue = (e.target as HTMLInputElement).checked;
     }
 
-    setFormData(prev => ({ ...prev, [name]: newValue }));
+    if (name === 'classId') {
+      const selectedClass = classes.find(classItem => classItem.id === value);
+      const selectedFaculty = facultyList.find(member => member.id === formData.facultyId);
+      setFormData(prev => ({
+        ...prev,
+        classId: value,
+        semester: selectedClass?.semester ?? 1,
+        academicYear: selectedClass?.academicYear ?? '',
+        facultyId: selectedFaculty && selectedFaculty.department !== selectedClass?.department ? '' : prev.facultyId,
+        subjectId: '',
+      }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: newValue }));
+    }
 
     if (errors[name as keyof AssignmentFormData]) {
       setErrors(prev => ({ ...prev, [name]: undefined }));
@@ -229,6 +242,10 @@ export const AssignFacultyPage = () => {
   const findFaculty = (id: string) => facultyList.find(f => f.id === id);
   const findClass = (id: string) => classes.find(c => c.id === id);
   const findSubject = (id: string) => subjects.find(s => s.id === id);
+  const selectedClass = classes.find(classItem => classItem.id === formData.classId);
+  const availableFaculty = selectedClass
+    ? facultyList.filter(member => member.department === selectedClass.department)
+    : facultyList;
 
   if (isLoading) {
     return (
@@ -384,7 +401,7 @@ export const AssignFacultyPage = () => {
           </ModalDescription>
         </ModalHeader>
         <ModalContent>
-          <form onSubmit={handleSubmit} className="space-y-6" noValidate>
+          <form id="assign-faculty-form" onSubmit={handleSubmit} className="space-y-6" noValidate>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Select
                 label="Faculty *"
@@ -393,7 +410,7 @@ export const AssignFacultyPage = () => {
                 onChange={handleChange}
                 onBlur={handleChange}
                 error={errors.facultyId}
-                options={facultyList.map(f => ({ value: f.id, label: `${f.firstName} ${f.lastName} (${f.employeeId}) - ${f.department}` }))}
+                options={availableFaculty.map(f => ({ value: f.id, label: `${f.firstName} ${f.lastName} (${f.employeeId}) - ${f.department}` }))}
                 placeholder="Select faculty member"
               />
               <Select
@@ -427,8 +444,9 @@ export const AssignFacultyPage = () => {
                 onChange={handleChange}
                 onBlur={handleChange}
                 error={errors.academicYear}
-                options={getAcademicYearOptions()}
-                placeholder="Select academic year"
+                options={formData.academicYear ? [{ value: formData.academicYear, label: formData.academicYear }] : getAcademicYearOptions()}
+                placeholder="Select a class first"
+                disabled={!formData.classId}
               />
             </div>
 
@@ -440,8 +458,9 @@ export const AssignFacultyPage = () => {
                 onChange={handleChange}
                 onBlur={handleChange}
                 error={errors.semester}
-                options={getSemesterOptions()}
-                placeholder="Select semester"
+                options={formData.classId ? [{ value: String(formData.semester), label: `Semester ${formData.semester}` }] : getSemesterOptions()}
+                placeholder="Select a class first"
+                disabled={!formData.classId}
               />
               <div className="flex items-center gap-3 pt-6">
                 <label className="flex items-center gap-2 cursor-pointer">

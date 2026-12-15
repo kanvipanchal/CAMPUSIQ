@@ -8,7 +8,7 @@ import { Select } from '../../components/ui/Select';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../../components/ui/Card';
 import { Spinner } from '../../components/ui/Spinner';
 import { Loader2, ArrowLeft } from 'lucide-react';
-import type { Class } from '../../types';
+import type { Class, Course, Department } from '../../types';
 
 interface FormData {
   email: string;
@@ -22,6 +22,7 @@ interface FormData {
   gender: 'MALE' | 'FEMALE' | 'OTHER';
   studentId: string;
   classId: string;
+  courseId: string;
   department: string;
   semester: string;
   academicYear: string;
@@ -46,6 +47,7 @@ const initialFormData: FormData = {
   gender: 'MALE',
   studentId: '',
   classId: '',
+  courseId: '',
   department: '',
   semester: '1',
   academicYear: '',
@@ -58,17 +60,6 @@ const initialFormData: FormData = {
   emergencyContact: '',
 };
 
-const departments = [
-  'Computer Science',
-  'Information Technology',
-  'Electronics & Communication',
-  'Mechanical Engineering',
-  'Civil Engineering',
-  'Electrical Engineering',
-  'Chemical Engineering',
-  'Biotechnology',
-];
-
 const bloodGroups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const genders: FormData['gender'][] = ['MALE', 'FEMALE', 'OTHER'];
 
@@ -79,24 +70,39 @@ export const RegisterStudentPage = () => {
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [classes, setClasses] = useState<Class[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
   const [isLoadingClasses, setIsLoadingClasses] = useState(true);
 
   useEffect(() => {
     const fetchClasses = async () => {
       try {
-        const response = await campusApi.getClasses({ limit: 100 });
-        if (response.success && response.data) {
-          setClasses(response.data.data.filter(c => c.name !== undefined && c.code !== undefined));
-        }
+        const [classResponse, departmentResponse, courseResponse] = await Promise.all([
+          campusApi.getClasses({ limit: 500 }),
+          campusApi.getDepartments(),
+          campusApi.getCourses(),
+        ]);
+        if (!classResponse.success || !classResponse.data) throw new Error(classResponse.message || 'Classes could not be loaded');
+        if (!departmentResponse.success || !departmentResponse.data) throw new Error(departmentResponse.message || 'Departments could not be loaded');
+        if (!courseResponse.success || !courseResponse.data) throw new Error(courseResponse.message || 'Courses could not be loaded');
+        setClasses(classResponse.data.data);
+        setDepartments(departmentResponse.data);
+        setCourses(courseResponse.data);
       } catch (err) {
-        console.error('Failed to fetch classes:', err);
+        error('Unable to load academic options', err instanceof Error ? err.message : 'An unexpected error occurred');
       } finally {
         setIsLoadingClasses(false);
       }
     };
 
     fetchClasses();
-  }, []);
+  }, [error]);
+
+  const departmentCourses = courses.filter(course => course.department === formData.department);
+  const selectedCourse = courses.find(course => course.id === formData.courseId);
+  const selectedClass = classes.find(classItem =>
+    classItem.courseId === formData.courseId && classItem.semester === Number(formData.semester),
+  );
 
   const validateField = (name: keyof FormData, value: string): string | undefined => {
     switch (name) {
@@ -161,7 +167,34 @@ export const RegisterStudentPage = () => {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    if (name === 'department') {
+      setFormData(prev => ({ ...prev, department: value, courseId: '', classId: '', semester: '1', academicYear: '', batch: '' }));
+    } else if (name === 'courseId') {
+      const courseClass = classes.find(item => item.courseId === value && item.semester === 1);
+      const course = courses.find(item => item.id === value);
+      setFormData(prev => ({
+        ...prev,
+        courseId: value,
+        semester: '1',
+        classId: courseClass?.id || '',
+        academicYear: courseClass?.academicYear || '',
+        batch: courseClass?.batch || '',
+      }));
+      if (course && Number(formData.semester) > course.semesterCount) {
+        setErrors(prev => ({ ...prev, semester: undefined }));
+      }
+    } else if (name === 'semester') {
+      const courseClass = classes.find(item => item.courseId === formData.courseId && item.semester === Number(value));
+      setFormData(prev => ({
+        ...prev,
+        semester: value,
+        classId: courseClass?.id || '',
+        academicYear: courseClass?.academicYear || '',
+        batch: courseClass?.batch || '',
+      }));
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
 
     // Clear error on change
     if (errors[name as keyof FormData]) {
@@ -242,30 +275,6 @@ export const RegisterStudentPage = () => {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const getSemesterOptions = () => {
-    return Array.from({ length: 8 }, (_, i) => ({ value: String(i + 1), label: `Semester ${i + 1}` }));
-  };
-
-  const getAcademicYearOptions = () => {
-    const currentYear = new Date().getFullYear();
-    const years = [];
-    for (let i = 0; i < 5; i++) {
-      const year = currentYear - i;
-      years.push({ value: `${year}-${year + 1}`, label: `${year}-${year + 1}` });
-    }
-    return years;
-  };
-
-  const getBatchOptions = () => {
-    const currentYear = new Date().getFullYear();
-    const years = [];
-    for (let i = 0; i < 5; i++) {
-      const year = currentYear - i;
-      years.push({ value: `${year}-${year + 4}`, label: `${year}-${year + 4}` });
-    }
-    return years;
   };
 
   return (
@@ -393,15 +402,14 @@ export const RegisterStudentPage = () => {
               required
             />
             <Select
-              label="Class *"
-              name="classId"
-              value={formData.classId}
+              label="Course *"
+              name="courseId"
+              value={formData.courseId}
               onChange={handleChange}
-              onBlur={handleBlur}
-              error={errors.classId}
-              options={classes.map(c => ({ value: c.id, label: `${c.name} (${c.code})` }))}
-              placeholder={isLoadingClasses ? 'Loading classes...' : 'Select class'}
-              disabled={isLoadingClasses}
+              error={!formData.courseId && errors.classId ? 'Course is required' : undefined}
+              options={departmentCourses.map(course => ({ value: course.id, label: `${course.name} (${course.code})` }))}
+              placeholder={isLoadingClasses ? 'Loading courses...' : 'Select course'}
+              disabled={isLoadingClasses || !formData.department}
             />
           </div>
 
@@ -414,7 +422,7 @@ export const RegisterStudentPage = () => {
               onChange={handleChange}
               onBlur={handleBlur}
               error={errors.department}
-              options={departments.map(d => ({ value: d, label: d }))}
+              options={departments.map(department => ({ value: department.name, label: department.name }))}
               placeholder="Select department"
             />
             <Select
@@ -424,34 +432,30 @@ export const RegisterStudentPage = () => {
               onChange={handleChange}
               onBlur={handleBlur}
               error={errors.semester}
-              options={getSemesterOptions()}
+              options={Array.from({ length: selectedCourse?.semesterCount || 0 }, (_, i) => ({ value: String(i + 1), label: `Semester ${i + 1}` }))}
               placeholder="Select semester"
+              disabled={!selectedCourse}
             />
           </div>
 
           {/* Row 3: Academic Year & Batch */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Select
+            <Input
               label="Academic Year *"
-              name="academicYear"
               value={formData.academicYear}
-              onChange={handleChange}
-              onBlur={handleBlur}
+              readOnly
               error={errors.academicYear}
-              options={getAcademicYearOptions()}
-              placeholder="Select academic year"
             />
-            <Select
+            <Input
               label="Batch *"
-              name="batch"
               value={formData.batch}
-              onChange={handleChange}
-              onBlur={handleBlur}
+              readOnly
               error={errors.batch}
-              options={getBatchOptions()}
-              placeholder="Select batch"
             />
           </div>
+          <p className="text-sm text-slate-500">
+            {selectedClass ? `Class: ${selectedClass.name} (${selectedClass.code})` : 'Select a course and semester with a configured class.'}
+          </p>
 
           {/* Row 4: Roll Number */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

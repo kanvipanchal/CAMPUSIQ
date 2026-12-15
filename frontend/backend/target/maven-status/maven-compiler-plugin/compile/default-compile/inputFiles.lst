@@ -9,6 +9,7 @@ C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\dep
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\common\ApiMapper.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\exam\Exam.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\student\StudentAcademicService.java
+C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\ai\AcademicAssistantRequest.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\subject\Subject.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\config\SecurityConfig.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\marks\Marks.java
@@ -16,6 +17,7 @@ C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\cla
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\department\Department.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\auth\AuthService.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\auth\AuthUser.java
+C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\student\StudentAcademicSummary.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\CampusIqBackendApplication.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\config\JwtConfig.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\user\UserService.java
@@ -28,6 +30,7 @@ C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\Cam
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\exception\ApiExceptionHandler.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\user\UserRepository.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\student\Student.java
+C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\course\Course.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\faculty\Faculty.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\exam\ExamRepository.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\auth\AuthController.java
@@ -35,4 +38,6 @@ C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\exc
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\marks\MarksRepository.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\common\AuditedEntity.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\attendance\AttendanceRepository.java
+C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\ai\AcademicAssistantResponse.java
 C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\common\ApiResponse.java
+C:\Users\Temp kanvi\Desktop\JAVA\frontend\backend\src\main\java\com\campusiq\course\CourseRepository.java

@@ -1,0 +1,4 @@
+com\campusiq\common\ApiMapperTest.class
+com\campusiq\config\AdminBootstrapTest.class
+com\campusiq\student\StudentAcademicServiceTest.class
+com\campusiq\ai\AiServiceTest.class

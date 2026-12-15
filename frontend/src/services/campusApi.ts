@@ -1,10 +1,11 @@
-import api, { authApi, adminApi, facultyApi, studentApi } from './api';
+import api, { authApi, adminApi, facultyApi, getAuthStorageValue, studentApi } from './api';
 import type {
   Admin,
   ApiResponse,
   Attendance,
   AttendanceReport,
   Class,
+  Course,
   CreateClassRequest,
   CreateSubjectRequest,
   EnterMarksRequest,
@@ -23,6 +24,8 @@ import type {
   Student,
   Subject,
   UserRole,
+  Department,
+  AcademicAssistantResponse,
 } from '../types';
 
 type Request<T> = Promise<{ data: ApiResponse<T> }>;
@@ -91,11 +94,41 @@ function pageOf<T>(items: T[], params?: QueryParams): PaginatedResponse<T> {
 
 function currentRole(): UserRole | null {
   try {
-    const storedUser = localStorage.getItem('user');
+    const storedUser = getAuthStorageValue('user');
     return storedUser ? (JSON.parse(storedUser) as { role?: UserRole }).role ?? null : null;
   } catch {
     return null;
   }
+}
+
+function matchesFilters<T extends object>(item: T, filters?: QueryParams['filters']): boolean {
+  return Object.entries(filters ?? {}).every(([key, value]) => {
+    if (value === undefined || value === '') return true;
+    const itemValue = item[key as keyof T];
+    return itemValue === undefined || String(itemValue) === String(value);
+  });
+}
+
+async function getFacultyClass(id: string): Promise<ApiResponse<Class>> {
+  const response = await result(facultyApi.getMyClasses());
+  if (!response.success || !response.data) {
+    return { success: false, message: response.message || 'Could not load assigned classes' };
+  }
+  const classItem = response.data.find(item => item.id === id);
+  return classItem
+    ? { success: true, data: classItem }
+    : { success: false, message: 'Class is not assigned to this faculty member' };
+}
+
+async function getFacultySubject(id: string): Promise<ApiResponse<Subject>> {
+  const response = await result(facultyApi.getMySubjects());
+  if (!response.success || !response.data) {
+    return { success: false, message: response.message || 'Could not load assigned subjects' };
+  }
+  const subject = response.data.find(item => item.id === id);
+  return subject
+    ? { success: true, data: subject }
+    : { success: false, message: 'Subject is not assigned to this faculty member' };
 }
 
 function attendanceRows(reports: AttendanceReport[]): Attendance[] {
@@ -136,8 +169,8 @@ function fetchStudentExams(params?: QueryParams): Request<Exam[]> {
 
 async function getFacultyAssignments(): Promise<ApiResponse<FacultyAssignment[]>> {
   const [classesResponse, subjectsResponse] = await Promise.all([
-    result(adminApi.getClasses({ page: 1, limit: 100 })),
-    result(adminApi.getSubjects({ page: 1, limit: 100 })),
+    result(adminApi.getClasses({ page: 1, limit: 500 })),
+    result(adminApi.getSubjects({ page: 1, limit: 500 })),
   ]);
   if (!classesResponse.success || !classesResponse.data || !subjectsResponse.success || !subjectsResponse.data) {
     return { success: false, message: classesResponse.message || subjectsResponse.message || 'Could not load faculty assignments' };
@@ -175,6 +208,26 @@ export const campusApi = {
 
   async getAdminStats() {
     return result(adminApi.getStats());
+  },
+
+  async getDepartments(): Promise<ApiResponse<Department[]>> {
+    return result(adminApi.getDepartments());
+  },
+
+  async createDepartment(name: string): Promise<ApiResponse<Department>> {
+    return result(adminApi.createDepartment(name));
+  },
+
+  async getCourses(): Promise<ApiResponse<Course[]>> {
+    return result(adminApi.getCourses());
+  },
+
+  async createCourse(data: Pick<Course, 'name' | 'code' | 'departmentId' | 'durationYears' | 'semesterCount'>): Promise<ApiResponse<Course>> {
+    return result(adminApi.createCourse(data));
+  },
+
+  async createCourseSubjects(courseId: string, semester: number, subjects: Array<Pick<Subject, 'name' | 'code' | 'credits'>>): Promise<ApiResponse<Subject[]>> {
+    return result(adminApi.createCourseSubjects(courseId, semester, subjects));
   },
 
   async getStudents(params?: QueryParams): Promise<ApiResponse<PaginatedResponse<Student>>> {
@@ -232,14 +285,28 @@ export const campusApi = {
   },
 
   async getClasses(params?: QueryParams): Promise<ApiResponse<PaginatedResponse<Class>>> {
+    if (currentRole() === 'FACULTY') {
+      const response = await result(facultyApi.getMyClasses());
+      if (!response.success || !response.data) {
+        return { success: false, message: response.message || 'Could not load assigned classes' };
+      }
+      const filters = Object.fromEntries(
+        Object.entries(params?.filters ?? {}).filter(([key]) =>
+          ['department', 'semester', 'academicYear', 'batch', 'courseId'].includes(key)
+        )
+      );
+      return { success: true, data: pageOf(response.data.filter(item => matchesFilters(item, filters)), params) };
+    }
     return result(adminApi.getClasses(normalizedParams(params)));
   },
 
   async getClass(id: string): Promise<ApiResponse<Class>> {
+    if (currentRole() === 'FACULTY') return getFacultyClass(id);
     return result(adminApi.getClass(id));
   },
 
   async getClassById(id: string): Promise<ApiResponse<Class>> {
+    if (currentRole() === 'FACULTY') return getFacultyClass(id);
     return result(adminApi.getClass(id));
   },
 
@@ -256,14 +323,23 @@ export const campusApi = {
   },
 
   async getSubjects(params?: QueryParams): Promise<ApiResponse<PaginatedResponse<Subject>>> {
+    if (currentRole() === 'FACULTY') {
+      const response = await result(facultyApi.getMySubjects());
+      if (!response.success || !response.data) {
+        return { success: false, message: response.message || 'Could not load assigned subjects' };
+      }
+      return { success: true, data: pageOf(response.data.filter(item => matchesFilters(item, params?.filters)), params) };
+    }
     return result(adminApi.getSubjects(normalizedParams(params)));
   },
 
   async getSubject(id: string): Promise<ApiResponse<Subject>> {
+    if (currentRole() === 'FACULTY') return getFacultySubject(id);
     return result(adminApi.getSubject(id));
   },
 
   async getSubjectById(id: string): Promise<ApiResponse<Subject>> {
+    if (currentRole() === 'FACULTY') return getFacultySubject(id);
     return result(adminApi.getSubject(id));
   },
 
@@ -279,8 +355,8 @@ export const campusApi = {
     return result(adminApi.deleteSubject(id));
   },
 
-  async assignFacultyToClass(facultyId: string, classId: string, subjectIds: string[]): Promise<ApiResponse<void>> {
-    return result(adminApi.assignFacultyToClass(facultyId, classId, subjectIds));
+  async assignFacultyToClass(facultyId: string, classId: string, subjectIds: string[], isClassTeacher = false): Promise<ApiResponse<void>> {
+    return result(adminApi.assignFacultyToClass(facultyId, classId, subjectIds, isClassTeacher));
   },
 
   async removeFacultyFromClass(facultyId: string, classId: string): Promise<ApiResponse<void>> {
@@ -288,7 +364,8 @@ export const campusApi = {
   },
 
   async assignFaculty(data: Omit<FacultyAssignment, 'id' | 'createdAt' | 'updatedAt'>): Promise<ApiResponse<FacultyAssignment>> {
-    await result(adminApi.assignFacultyToClass(data.facultyId, data.classId, [data.subjectId]));
+    const assigned = await result(adminApi.assignFacultyToClass(data.facultyId, data.classId, [data.subjectId], data.isClassTeacher));
+    if (!assigned.success) return { success: false, message: assigned.message };
     const assignments = await getFacultyAssignments();
     return {
       success: assignments.success,
@@ -352,7 +429,15 @@ export const campusApi = {
     return result(adminApi.deleteMarks(id));
   },
 
-  async getMarksReport(params: { studentId?: string; classId?: string; subjectId?: string; examType?: string }): Promise<ApiResponse<MarksReport[]>> {
+  async getMarksReport(params: {
+    studentId?: string;
+    classId?: string;
+    subjectId?: string;
+    examType?: string;
+    academicYear?: string;
+    semester?: number | string;
+    isPublished?: boolean;
+  }): Promise<ApiResponse<MarksReport[]>> {
     return result(adminApi.getMarksReport(params));
   },
 
@@ -364,8 +449,28 @@ export const campusApi = {
     return adminApi.exportAttendanceReport(params);
   },
 
-  async exportMarksReport(params: { classId?: string; subjectId?: string; examType?: string; format?: 'csv' | 'pdf' }) {
+  async exportMarksReport(params: {
+    classId?: string;
+    subjectId?: string;
+    examType?: string;
+    academicYear?: string;
+    semester?: number | string;
+    isPublished?: boolean;
+    format?: 'csv' | 'pdf';
+  }) {
     return adminApi.exportMarksReport(params);
+  },
+
+  async exportMyMarks(params: {
+    subjectId?: string;
+    classId?: string;
+    examType?: string;
+    grade?: string;
+    dateFrom?: string;
+    dateTo?: string;
+    format: 'csv' | 'pdf';
+  }) {
+    return facultyApi.exportMarks(params);
   },
 
   async getFacultyStats(_facultyId?: string) {
@@ -575,6 +680,10 @@ export const campusApi = {
 
   async getAcademicHistory(_studentId?: string): Promise<ApiResponse<{ attendance: AttendanceReport[]; marks: MarksReport[] }>> {
     return result(studentApi.getAcademicHistory());
+  },
+
+  async askAcademicAssistant(question: string): Promise<ApiResponse<AcademicAssistantResponse>> {
+    return result(studentApi.askAcademicAssistant(question));
   },
 };
 

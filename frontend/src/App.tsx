@@ -14,6 +14,9 @@ import { RegisterStudentPage } from './pages/admin/RegisterStudentPage';
 import { RegisterFacultyPage } from './pages/admin/RegisterFacultyPage';
 import { ManageStudentsPage } from './pages/admin/ManageStudentsPage';
 import { ManageFacultyPage } from './pages/admin/ManageFacultyPage';
+import { EditStudentPage } from './pages/admin/EditStudentPage';
+import { EditFacultyPage } from './pages/admin/EditFacultyPage';
+import { ManageCoursesPage } from './pages/admin/ManageCoursesPage';
 import { AssignFacultyPage } from './pages/admin/AssignFacultyPage';
 import { ManageMarksPage } from './pages/admin/ManageMarksPage';
 import { AttendanceReportsPage } from './pages/admin/AttendanceReportsPage';
@@ -37,6 +40,7 @@ import { FacultyPage } from './pages/student/FacultyPage';
 import { AttendancePage } from './pages/student/AttendancePage';
 import { MarksPage } from './pages/student/MarksPage';
 import { AcademicHistoryPage } from './pages/student/AcademicHistoryPage';
+import { AcademicAssistantPage } from './pages/student/AcademicAssistantPage';
 
 import './index.css';
 
@@ -65,6 +69,9 @@ function App() {
               <Route path="register-faculty" element={<AdminRoute><RegisterFacultyPage /></AdminRoute>} />
               <Route path="manage-students" element={<AdminRoute><ManageStudentsPage /></AdminRoute>} />
               <Route path="manage-faculty" element={<AdminRoute><ManageFacultyPage /></AdminRoute>} />
+              <Route path="students/:id/edit" element={<AdminRoute><EditStudentPage /></AdminRoute>} />
+              <Route path="faculty/:id/edit" element={<AdminRoute><EditFacultyPage /></AdminRoute>} />
+              <Route path="departments-courses" element={<AdminRoute><ManageCoursesPage /></AdminRoute>} />
               <Route path="assign-faculty" element={<AdminRoute><AssignFacultyPage /></AdminRoute>} />
               <Route path="manage-marks" element={<AdminRoute><ManageMarksPage /></AdminRoute>} />
               <Route path="attendance-reports" element={<AdminRoute><AttendanceReportsPage /></AdminRoute>} />
@@ -85,6 +92,7 @@ function App() {
               <Route path="my-classes" element={<FacultyRoute><MyClassesPage /></FacultyRoute>} />
               <Route path="my-subjects" element={<FacultyRoute><MySubjectsPage /></FacultyRoute>} />
               <Route path="students" element={<FacultyRoute><StudentListPage /></FacultyRoute>} />
+              <Route path="class/:classId/students" element={<FacultyRoute><StudentListPage /></FacultyRoute>} />
               <Route path="mark-attendance" element={<FacultyRoute><MarkAttendancePage /></FacultyRoute>} />
               <Route path="attendance-history" element={<FacultyRoute><AttendanceHistoryPage /></FacultyRoute>} />
               <Route path="enter-marks" element={<FacultyRoute><EnterMarksPage /></FacultyRoute>} />
@@ -108,6 +116,7 @@ function App() {
               <Route path="attendance" element={<StudentRoute><AttendancePage /></StudentRoute>} />
               <Route path="marks" element={<StudentRoute><MarksPage /></StudentRoute>} />
               <Route path="academic-history" element={<StudentRoute><AcademicHistoryPage /></StudentRoute>} />
+              <Route path="academic-assistant" element={<StudentRoute><AcademicAssistantPage /></StudentRoute>} />
             </Route>
 
             {/* Default redirect */}

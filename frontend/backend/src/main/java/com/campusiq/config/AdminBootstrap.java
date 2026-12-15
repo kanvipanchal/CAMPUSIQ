@@ -27,11 +27,27 @@ public class AdminBootstrap implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (email.isBlank() && (password == null || password.isBlank())) return;
-        if (email.isBlank() || password == null || password.length() < 12) {
-            throw new IllegalStateException("Set both bootstrap admin values; password must be at least 12 characters");
+        boolean emailConfigured = !email.isBlank();
+        boolean passwordConfigured = password != null && !password.isBlank();
+        if (!emailConfigured && !passwordConfigured) {
+            if (!users.existsByRole(User.Role.ADMIN)) {
+                throw new IllegalStateException(
+                        "No administrator account exists. Set BOOTSTRAP_ADMIN_EMAIL and " +
+                                "BOOTSTRAP_ADMIN_PASSWORD (at least 12 characters) and restart the backend.");
+            }
+            return;
         }
-        if (users.findByUsernameIgnoreCase(email).isPresent()) return;
+        if (!emailConfigured || !passwordConfigured || password.length() < 12) {
+            throw new IllegalStateException(
+                    "Set both BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD; password must be at least 12 characters");
+        }
+        var existingUser = users.findByUsernameIgnoreCase(email);
+        if (existingUser.isPresent()) {
+            if (existingUser.get().getRole() != User.Role.ADMIN) {
+                throw new IllegalStateException("Bootstrap admin email already belongs to a non-admin account");
+            }
+            return;
+        }
 
         User admin = new User();
         admin.setUsername(email);

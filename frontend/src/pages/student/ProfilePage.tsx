@@ -4,6 +4,7 @@ import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { Textarea } from '../../components/ui/Textarea';
 import { Badge } from '../../components/ui/Badge';
 import { Spinner } from '../../components/ui/Spinner';
 import { User, Mail, Phone, Calendar, MapPin, Building, Shield, Edit, Save, AlertCircle } from 'lucide-react';
@@ -58,7 +59,7 @@ export const ProfilePage = () => {
     fetchProfile();
   }, []);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
@@ -285,14 +286,12 @@ export const ProfilePage = () => {
 
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Address</label>
-                <Input
+                <Textarea
                   name="address"
                   value={formData.address}
                   onChange={handleInputChange}
                   disabled={!isEditing}
                   placeholder="Enter your full address"
-                  leftIcon={<MapPin className="w-4 h-4" />}
-                  multiline
                   rows={3}
                 />
               </div>

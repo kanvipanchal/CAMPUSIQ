@@ -29,7 +29,24 @@ import type {
   QueryParams,
   AttendanceReport,
   MarksReport,
+  Department,
+  Course,
+  AcademicAssistantResponse,
 } from '../types';
+
+export function getAuthStorageValue(key: 'accessToken' | 'refreshToken' | 'user'): string | null {
+  const sessionValue = sessionStorage.getItem(key);
+  const legacyValue = localStorage.getItem(key);
+  if (sessionValue !== null) {
+    if (legacyValue !== null) localStorage.removeItem(key);
+    return sessionValue;
+  }
+  if (legacyValue !== null) {
+    sessionStorage.setItem(key, legacyValue);
+    localStorage.removeItem(key);
+  }
+  return legacyValue;
+}
 
 // Create axios instance
 const api: AxiosInstance = axios.create({
@@ -43,7 +60,7 @@ const api: AxiosInstance = axios.create({
 // Request interceptor to add auth token
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    const token = localStorage.getItem('accessToken');
+    const token = getAuthStorageValue('accessToken');
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -56,22 +73,31 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const originalRequest = error.config as AxiosRequestConfig & { _retry?: boolean };
+    const originalRequest = (error.config || {}) as AxiosRequestConfig & { _retry?: boolean };
+    const isLoginRequest = originalRequest.url?.includes('/auth/login') ?? false;
 
     // Handle 401 Unauthorized
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (error.response?.status === 401 && !isLoginRequest) {
+      if (originalRequest._retry) {
+        clearAuthTokens();
+        window.location.href = '/login';
+        return Promise.reject(new Error('Your session is no longer valid. Please sign in again.'));
+      }
+
       originalRequest._retry = true;
 
       try {
-        const refreshToken = localStorage.getItem('refreshToken');
+        const refreshToken = getAuthStorageValue('refreshToken');
         if (refreshToken) {
           const response = await axios.post<{ accessToken: string; refreshToken: string }>(
             `${import.meta.env.VITE_API_BASE_URL || '/api'}/auth/refresh`,
             { refreshToken }
           );
 
-          localStorage.setItem('accessToken', response.data.accessToken);
-          localStorage.setItem('refreshToken', response.data.refreshToken);
+          sessionStorage.setItem('accessToken', response.data.accessToken);
+          sessionStorage.setItem('refreshToken', response.data.refreshToken);
+          localStorage.removeItem('accessToken');
+          localStorage.removeItem('refreshToken');
 
           // Retry original request
           if (originalRequest.headers) {
@@ -80,13 +106,19 @@ api.interceptors.response.use(
           return api(originalRequest);
         }
       } catch (refreshError) {
-        // Refresh failed, logout user
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('user');
+        const refreshStatus = axios.isAxiosError(refreshError)
+          ? refreshError.response?.status
+          : undefined;
+        if (!refreshStatus || refreshStatus >= 500 || refreshStatus === 404 || refreshStatus === 405) {
+          return Promise.reject(new Error('Session refresh is temporarily unavailable. Please try again.'));
+        }
+
+        clearAuthTokens();
         window.location.href = '/login';
-        return Promise.reject(refreshError);
+        return Promise.reject(new Error('Your session has expired. Please sign in again.'));
       }
+      clearAuthTokens();
+      window.location.href = '/login';
     }
 
     // Handle other errors
@@ -124,6 +156,21 @@ export const adminApi = {
   // Dashboard
   getStats: () =>
     api.get<ApiResponse<{ totalStudents: number; totalFaculty: number; totalClasses: number; totalSubjects: number }>>('/admin/stats'),
+
+  getDepartments: () =>
+    api.get<ApiResponse<Department[]>>('/admin/departments'),
+
+  createDepartment: (name: string) =>
+    api.post<ApiResponse<Department>>('/admin/departments', { name }),
+
+  getCourses: () =>
+    api.get<ApiResponse<Course[]>>('/admin/courses'),
+
+  createCourse: (data: Pick<Course, 'name' | 'code' | 'departmentId' | 'durationYears' | 'semesterCount'>) =>
+    api.post<ApiResponse<Course>>('/admin/courses', data),
+
+  createCourseSubjects: (courseId: string, semester: number, subjects: Array<Pick<Subject, 'name' | 'code' | 'credits'>>) =>
+    api.post<ApiResponse<Subject[]>>(`/admin/courses/${courseId}/semesters/${semester}/subjects`, { subjects }),
 
   // Students
   getStudents: (params?: QueryParams) =>
@@ -190,8 +237,8 @@ export const adminApi = {
     api.delete<ApiResponse<void>>(`/admin/subjects/${id}`),
 
   // Assignments
-  assignFacultyToClass: (facultyId: string, classId: string, subjectIds: string[]) =>
-    api.post<ApiResponse<void>>(`/admin/faculty/${facultyId}/assign-class`, { classId, subjectIds }),
+  assignFacultyToClass: (facultyId: string, classId: string, subjectIds: string[], isClassTeacher = false) =>
+    api.post<ApiResponse<void>>(`/admin/faculty/${facultyId}/assign-class`, { classId, subjectIds, isClassTeacher }),
 
   removeFacultyFromClass: (facultyId: string, classId: string, subjectId?: string) =>
     api.delete<ApiResponse<void>>(`/admin/faculty/${facultyId}/assign-class/${classId}${subjectId ? `/${subjectId}` : ''}`),
@@ -219,13 +266,29 @@ export const adminApi = {
   getAttendanceReport: (params: { studentId?: string; classId?: string; subjectId?: string; startDate?: string; endDate?: string }) =>
     api.get<ApiResponse<AttendanceReport[]>>('/admin/reports/attendance', { params }),
 
-  getMarksReport: (params: { studentId?: string; classId?: string; subjectId?: string; examType?: string }) =>
+  getMarksReport: (params: {
+    studentId?: string;
+    classId?: string;
+    subjectId?: string;
+    examType?: string;
+    academicYear?: string;
+    semester?: number | string;
+    isPublished?: boolean;
+  }) =>
     api.get<ApiResponse<MarksReport[]>>('/admin/reports/marks', { params }),
 
   exportAttendanceReport: (params: { classId?: string; subjectId?: string; startDate?: string; endDate?: string; format?: 'csv' | 'pdf' }) =>
     api.get('/admin/reports/attendance/export', { params, responseType: 'blob' }),
 
-  exportMarksReport: (params: { classId?: string; subjectId?: string; examType?: string; format?: 'csv' | 'pdf' }) =>
+  exportMarksReport: (params: {
+    classId?: string;
+    subjectId?: string;
+    examType?: string;
+    academicYear?: string;
+    semester?: number | string;
+    isPublished?: boolean;
+    format?: 'csv' | 'pdf';
+  }) =>
     api.get('/admin/reports/marks/export', { params, responseType: 'blob' }),
 
   getExams: (params?: QueryParams) =>
@@ -277,6 +340,17 @@ export const facultyApi = {
 
   getMarksHistory: (params?: { subjectId?: string; classId?: string; examType?: string; page?: number; limit?: number }) =>
     api.get<ApiResponse<PaginatedResponse<Marks>>>('/faculty/marks/history', { params }),
+
+  exportMarks: (params: {
+    subjectId?: string;
+    classId?: string;
+    examType?: string;
+    grade?: string;
+    dateFrom?: string;
+    dateTo?: string;
+    format: 'csv' | 'pdf';
+  }) =>
+    api.get('/faculty/marks/export', { params, responseType: 'blob' }),
 };
 
 // Student API
@@ -322,28 +396,38 @@ export const studentApi = {
   // Academic History
   getAcademicHistory: () =>
     api.get<ApiResponse<{ attendance: AttendanceReport[]; marks: MarksReport[] }>>('/student/academic-history'),
+
+  askAcademicAssistant: (question: string) =>
+    api.post<ApiResponse<AcademicAssistantResponse>>('/student/academic-assistant', { question }),
 };
 
 // Utility functions
 export const setAuthTokens = (accessToken: string, refreshToken?: string) => {
-  localStorage.setItem('accessToken', accessToken);
+  sessionStorage.setItem('accessToken', accessToken);
+  localStorage.removeItem('accessToken');
   if (refreshToken) {
-    localStorage.setItem('refreshToken', refreshToken);
+    sessionStorage.setItem('refreshToken', refreshToken);
+  } else {
+    sessionStorage.removeItem('refreshToken');
   }
+  localStorage.removeItem('refreshToken');
 };
 
 export const clearAuthTokens = () => {
+  sessionStorage.removeItem('accessToken');
+  sessionStorage.removeItem('refreshToken');
+  sessionStorage.removeItem('user');
   localStorage.removeItem('accessToken');
   localStorage.removeItem('refreshToken');
   localStorage.removeItem('user');
 };
 
 export const getAccessToken = (): string | null => {
-  return localStorage.getItem('accessToken');
+  return getAuthStorageValue('accessToken');
 };
 
 export const isAuthenticated = (): boolean => {
-  return !!localStorage.getItem('accessToken');
+  return !!getAccessToken();
 };
 
 export default api;

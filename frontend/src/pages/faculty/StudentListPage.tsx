@@ -1,25 +1,23 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
+import { Card, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { Select } from '../../components/ui/Select';
 import { Badge } from '../../components/ui/Badge';
 import { Table } from '../../components/ui/Table';
-import { Modal, ModalHeader, ModalTitle, ModalDescription, ModalContent, ModalFooter } from '../../components/ui/Modal';
-import { Spinner } from '../../components/ui/Spinner';
-import { Search, Filter, ChevronLeft, ChevronRight, Eye, ArrowLeft } from 'lucide-react';
-import { formatDate, getInitials } from '../../utils';
-import type { Student, QueryParams } from '../../types';
+import { Search, Eye, ArrowLeft } from 'lucide-react';
+import { getInitials } from '../../utils';
+import type { ApiResponse, Student, Subject, QueryParams } from '../../types';
 
 export const StudentListPage = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const { classId: routeClassId } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { success, error } = useToast();
+  const { error } = useToast();
 
-  const classId = searchParams.get('classId') || '';
+  const classId = routeClassId || searchParams.get('classId') || '';
   const subjectId = searchParams.get('subjectId') || '';
 
   const [students, setStudents] = useState<Student[]>([]);
@@ -52,8 +50,10 @@ export const StudentListPage = () => {
 
       const [studentsRes, classRes, subjectRes] = await Promise.all([
         campusApi.getStudents(params),
-        classId ? campusApi.getClassById(classId) : Promise.resolve({ success: false }),
-        subjectId ? campusApi.getSubjectById(subjectId) : Promise.resolve({ success: false }),
+        campusApi.getClassById(classId),
+        subjectId
+          ? campusApi.getSubjectById(subjectId)
+          : Promise.resolve<ApiResponse<Subject>>({ success: false }),
       ]);
 
       if (studentsRes.success && studentsRes.data) {
