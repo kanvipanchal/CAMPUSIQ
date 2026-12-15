@@ -242,7 +242,7 @@ export const AcademicHistoryPage = () => {
   };
 
   const filteredMarks = getFilteredMarks();
-  const semesters = [...new Set(marksRecords.map(r => r.subject?.semester).filter(Boolean))].sort((a, b) => a - b);
+  const semesters: number[] = [...new Set(marksRecords.map(r => r.subject?.semester).filter((s): s is number => typeof s === 'number'))].sort((a, b) => (a ?? 0) - (b ?? 0));
 
   if (isLoading) {
     return (
@@ -330,7 +330,7 @@ export const AcademicHistoryPage = () => {
                 value={selectedSemester}
                 onChange={(e) => setSelectedSemester(parseInt(e.target.value))}
                 className="w-48"
-                options={semesters.map(s => ({ value: s, label: `Semester ${s}` }))}
+                options={semesters.map(s => ({ value: String(s), label: `Semester ${s}` }))}
               />
               {semesterStats[selectedSemester] && (
                 <div className="flex flex-wrap gap-4 ml-auto text-sm">
@@ -393,8 +393,8 @@ export const AcademicHistoryPage = () => {
               <div className="w-16 h-16 mx-auto mb-4 bg-slate-100 rounded-full flex items-center justify-center">
                 <Award className="w-8 h-8 text-slate-400" />
               </div>
-              <h3 className="text-lg font-medium text-slate-900 mb-1">No marks records found</h3>
-              <p className="text-slate-500">No academic records available for the selected view.</p>
+              <h3 className="text-lg font-medium text-slate-900 mb-1">No published academic results</h3>
+              <p className="text-slate-500">Your academic history will appear after faculty enter and publish your marks.</p>
             </div>
           ) : (
             <>

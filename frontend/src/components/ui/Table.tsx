@@ -11,27 +11,43 @@ interface Column<T> {
   width?: string;
 }
 
-interface TableProps<T> {
-  columns: Column<T>[];
-  data: T[];
-  keyExtractor: (row: T) => string;
+interface TableBaseProps {
   isLoading?: boolean;
   emptyMessage?: string;
   emptyIcon?: ReactNode;
-  onRowClick?: (row: T) => void;
   striped?: boolean;
   hoverable?: boolean;
   className?: string;
-  pagination?: {
-    currentPage: number;
-    totalPages: number;
-    onPageChange: (page: number) => void;
-    pageSize?: number;
-    totalItems?: number;
-  };
-  sortConfig?: { key: string; direction: 'asc' | 'desc' };
-  onSort?: (key: string) => void;
 }
+
+type TableProps<T> = TableBaseProps & (
+  | {
+      columns: Column<T>[];
+      data: T[];
+      keyExtractor: (row: T) => string;
+      onRowClick?: (row: T) => void;
+      children?: never;
+      pagination?: {
+        currentPage: number;
+        totalPages: number;
+        onPageChange: (page: number) => void;
+        pageSize?: number;
+        totalItems?: number;
+      };
+      sortConfig?: { key: string; direction: 'asc' | 'desc' };
+      onSort?: (key: string) => void;
+    }
+  | {
+      children: ReactNode;
+      columns?: never;
+      data?: never;
+      keyExtractor?: never;
+      onRowClick?: never;
+      pagination?: never;
+      sortConfig?: never;
+      onSort?: never;
+    }
+);
 
 export const TableHeader = ({ children, className }: { children: React.ReactNode; className?: string }) => (
   <thead className={cn('bg-slate-50 border-b border-slate-200', className)}>{children}</thead>
@@ -41,8 +57,8 @@ export const TableBody = ({ children, className }: { children: React.ReactNode; 
   <tbody className={cn('divide-y divide-slate-200', className)}>{children}</tbody>
 );
 
-export const TableRow = ({ children, className, onClick }: { children: React.ReactNode; className?: string; onClick?: () => void }) => (
-  <tr className={cn('transition-colors duration-150', onClick && 'cursor-pointer hover:bg-slate-50', className)} onClick={onClick}>{children}</tr>
+export const TableRow = ({ children, className, onClick, hover = false }: { children: React.ReactNode; className?: string; onClick?: () => void; hover?: boolean }) => (
+  <tr className={cn('transition-colors duration-150', hover && 'hover:bg-slate-50', onClick && 'cursor-pointer hover:bg-slate-50', className)} onClick={onClick}>{children}</tr>
 );
 
 export const TableHead = ({ children, className, onClick, width }: { children: React.ReactNode; className?: string; onClick?: () => void; width?: string }) => (
@@ -56,24 +72,34 @@ export const TableCell = ({ children, className }: { children: React.ReactNode; 
 );
 
 export const TableFooter = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <tfoot className={cn('bg-slate-50 border-t border-slate-200', className)}>{children}</tfoot>
+  <div className={cn('bg-slate-50 border-t border-slate-200', className)}>{children}</div>
 );
 
-export function Table<T>({
-  columns,
-  data,
-  keyExtractor,
-  isLoading = false,
-  emptyMessage = 'No data available',
-  emptyIcon,
-  onRowClick,
-  striped = true,
-  hoverable = true,
-  className,
-  pagination,
-  sortConfig,
-  onSort,
-}: TableProps<T>) {
+export function Table<T>(props: TableProps<T>) {
+  if (props.data === undefined) {
+    return (
+      <div className={cn('overflow-x-auto rounded-lg border border-slate-200 bg-white', props.className)}>
+        <table className="w-full" role="table">{props.children}</table>
+      </div>
+    );
+  }
+
+  const {
+    columns,
+    data,
+    keyExtractor,
+    isLoading = false,
+    emptyMessage = 'No data available',
+    emptyIcon,
+    onRowClick,
+    striped = true,
+    hoverable = true,
+    className,
+    pagination,
+    sortConfig,
+    onSort,
+  } = props;
+
   const handleSort = (key: string) => {
     if (onSort) {
       onSort(key);

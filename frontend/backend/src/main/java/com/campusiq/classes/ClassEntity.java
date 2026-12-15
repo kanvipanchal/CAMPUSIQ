@@ -1,6 +1,7 @@
 package com.campusiq.classes;
 
 import com.campusiq.department.Department;
+import com.campusiq.course.Course;
 import com.campusiq.faculty.Faculty;
 import com.campusiq.common.AuditedEntity;
 import jakarta.persistence.*;
@@ -27,6 +28,10 @@ public class ClassEntity extends AuditedEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "department_id")
     private Department department;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "course_id")
+    private Course course;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "faculty_id")
@@ -57,6 +62,8 @@ public class ClassEntity extends AuditedEntity {
         this.department = department;
     }
 
+    public Course getCourse() { return course; }
+    public void setCourse(Course course) { this.course = course; }
     public String getCode() { return code; }
     public void setCode(String code) { this.code = code; }
     public Integer getSemester() { return semester; }

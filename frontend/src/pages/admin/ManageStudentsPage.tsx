@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
@@ -12,23 +12,13 @@ import { Modal, ModalHeader, ModalTitle, ModalDescription, ModalContent, ModalFo
 import { Spinner } from '../../components/ui/Spinner';
 import { Search, Filter, Plus, Edit, Trash2, Eye, MoreVertical, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatDate, getInitials } from '../../utils';
-import type { Student, QueryParams } from '../../types';
-
-const departments = [
-  'Computer Science',
-  'Information Technology',
-  'Electronics & Communication',
-  'Mechanical Engineering',
-  'Civil Engineering',
-  'Electrical Engineering',
-  'Chemical Engineering',
-  'Biotechnology',
-];
+import type { Department, Student, QueryParams } from '../../types';
 
 export const ManageStudentsPage = () => {
   const navigate = useNavigate();
   const { success, error, warning } = useToast();
   const [students, setStudents] = useState<Student[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [totalItems, setTotalItems] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -51,6 +41,15 @@ export const ManageStudentsPage = () => {
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    campusApi.getDepartments()
+      .then(response => {
+        if (!response.success || !response.data) throw new Error(response.message || 'Departments could not be loaded');
+        setDepartments(response.data);
+      })
+      .catch(err => error('Unable to load departments', err instanceof Error ? err.message : 'An unexpected error occurred'));
+  }, [error]);
 
   const fetchStudents = useCallback(async () => {
     setIsLoading(true);
@@ -173,11 +172,9 @@ export const ManageStudentsPage = () => {
           <h1 className="text-2xl font-bold text-slate-900">Manage Students</h1>
           <p className="text-slate-500 mt-1">View and manage all student records</p>
         </div>
-        <Button variant="primary" asChild>
-          <a href="/admin/register-student">
-            <Plus className="w-4 h-4 mr-2" />
-            Register Student
-          </a>
+        <Button type="button" variant="primary" onClick={() => navigate('/admin/register-student')}>
+          <Plus className="w-4 h-4 mr-2" />
+          Register Student
         </Button>
       </div>
 
@@ -202,7 +199,7 @@ export const ManageStudentsPage = () => {
                 label="Department"
                 value={filters.department}
                 onChange={(e) => handleFilterChange('department', e.target.value)}
-                options={departments.map(d => ({ value: d, label: d }))}
+                options={departments.map(department => ({ value: department.name, label: department.name }))}
                 placeholder="All Departments"
                 className="w-48"
               />
@@ -290,6 +287,7 @@ export const ManageStudentsPage = () => {
                         )}
                       </button>
                     </TableHead>
+                    <TableHead>Course</TableHead>
                     <TableHead>Semester</TableHead>
                     <TableHead>Batch</TableHead>
                     <TableHead>Status</TableHead>
@@ -314,6 +312,7 @@ export const ManageStudentsPage = () => {
                         <code className="text-sm bg-slate-100 px-2 py-0.5 rounded">{student.studentId}</code>
                       </TableCell>
                       <TableCell>{student.department}</TableCell>
+                      <TableCell>{student.class?.courseName || student.class?.name || 'â€”'}</TableCell>
                       <TableCell>
                         <Badge variant="info">Sem {student.semester}</Badge>
                       </TableCell>
@@ -365,14 +364,14 @@ export const ManageStudentsPage = () => {
                 <TableFooter>
                   <div className="flex items-center justify-between">
                     <div className="text-sm text-slate-500">
-                      Showing {((queryParams.page - 1) * queryParams.limit) + 1} to{' '}
-                      {Math.min(queryParams.page * queryParams.limit, totalItems)} of {totalItems} students
+                      Showing {(((queryParams.page ?? 1) - 1) * (queryParams.limit ?? 10)) + 1} to{' '}
+                      {Math.min((queryParams.page ?? 1) * (queryParams.limit ?? 10), totalItems)} of {totalItems} students
                     </div>
                     <div className="flex items-center gap-2">
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handlePageChange(queryParams.page - 1)}
+                        onClick={() => handlePageChange((queryParams.page ?? 1) - 1)}
                         disabled={queryParams.page === 1}
                       >
                         <ChevronLeft className="w-4 h-4" />
@@ -383,7 +382,7 @@ export const ManageStudentsPage = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handlePageChange(queryParams.page + 1)}
+                        onClick={() => handlePageChange((queryParams.page ?? 1) + 1)}
                         disabled={queryParams.page === totalPages}
                       >
                         <ChevronRight className="w-4 h-4" />
@@ -409,7 +408,7 @@ export const ManageStudentsPage = () => {
           <ModalContent>
             <div className="p-4 bg-slate-50 rounded-lg">
               <p className="font-medium text-slate-900">{selectedStudent.firstName} {selectedStudent.lastName}</p>
-              <p className="text-sm text-slate-500">{selectedStudent.studentId} • {selectedStudent.email}</p>
+              <p className="text-sm text-slate-500">{selectedStudent.studentId} â€¢ {selectedStudent.email}</p>
             </div>
           </ModalContent>
         )}
@@ -417,7 +416,7 @@ export const ManageStudentsPage = () => {
           <Button variant="secondary" onClick={() => setIsDeleteModalOpen(false)}>
             Cancel
           </Button>
-          <Button variant="destructive" onClick={handleDelete} isLoading={isDeleting}>
+          <Button variant="danger" onClick={handleDelete} isLoading={isDeleting}>
             Delete Student
           </Button>
         </ModalFooter>

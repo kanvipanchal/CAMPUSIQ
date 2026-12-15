@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+﻿import React, { useState, useEffect, useCallback } from 'react';
 import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
@@ -215,7 +215,7 @@ export const MarksPage = () => {
   }
 
   // Collect unique values for filters
-  const examTypes = [...new Set(marksRecords.map(r => r.exam?.type).filter(Boolean))];
+  const examTypes = [...new Set(marksRecords.map(r => r.exam?.type).filter((t): t is string => Boolean(t)))];
   const grades = ['O', 'A+', 'A', 'B+', 'B', 'C', 'D', 'F'];
   const examsById = new Map<string, NonNullable<MarksReport['exam']>>();
   marksRecords.forEach(({ exam }) => {
@@ -410,8 +410,8 @@ export const MarksPage = () => {
               <div className="w-16 h-16 mx-auto mb-4 bg-slate-100 rounded-full flex items-center justify-center">
                 <Award className="w-8 h-8 text-slate-400" />
               </div>
-              <h3 className="text-lg font-medium text-slate-900 mb-1">No marks records found</h3>
-              <p className="text-slate-500">Try adjusting your filters or search criteria.</p>
+              <h3 className="text-lg font-medium text-slate-900 mb-1">No published marks found</h3>
+              <p className="text-slate-500">Marks appear here after faculty enter and publish them. Check your filters too.</p>
             </div>
           ) : (
             <>
@@ -514,14 +514,14 @@ export const MarksPage = () => {
                 <div className="px-6 py-4 border-t">
                   <div className="flex items-center justify-between">
                     <div className="text-sm text-slate-500">
-                      Showing {((queryParams.page - 1) * queryParams.limit) + 1} to{' '}
-                      {Math.min(queryParams.page * queryParams.limit, totalItems)} of {totalItems} records
+                      Showing {(((queryParams.page ?? 1) - 1) * (queryParams.limit ?? 10)) + 1} to{' '}
+                      {Math.min((queryParams.page ?? 1) * (queryParams.limit ?? 10), totalItems)} of {totalItems} records
                     </div>
                     <div className="flex items-center gap-2">
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handlePageChange(queryParams.page - 1)}
+                        onClick={() => handlePageChange((queryParams.page ?? 1) - 1)}
                         disabled={queryParams.page === 1}
                       >
                         <ChevronLeft className="w-4 h-4" />
@@ -532,7 +532,7 @@ export const MarksPage = () => {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => handlePageChange(queryParams.page + 1)}
+                        onClick={() => handlePageChange((queryParams.page ?? 1) + 1)}
                         disabled={queryParams.page === totalPages}
                       >
                         <ChevronRight className="w-4 h-4" />

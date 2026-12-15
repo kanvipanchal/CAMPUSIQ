@@ -1,40 +1,40 @@
 package com.campusiq.student;
 
 import com.campusiq.ai.AiService;
+import com.campusiq.ai.AcademicAssistantRequest;
+import com.campusiq.ai.AcademicAssistantResponse;
 import com.campusiq.auth.AuthUser;
 import com.campusiq.common.ApiResponse;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
+import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/student")
 public class StudentController {
+    private final StudentAcademicService studentAcademicService;
+    private final AiService aiService;
 
-    @Autowired
-    private StudentAcademicService studentAcademicService;
+    public StudentController(StudentAcademicService studentAcademicService, AiService aiService) {
+        this.studentAcademicService = studentAcademicService;
+        this.aiService = aiService;
+    }
 
-    @Autowired
-    private AiService aiService;
-
-    @GetMapping("/academic-assistant")
+    @PostMapping("/academic-assistant")
     @PreAuthorize("hasRole('STUDENT')")
-    public ResponseEntity<?> getAcademicAssistantResponse(
+    public ApiResponse<AcademicAssistantResponse> getAcademicAssistantResponse(
             @AuthenticationPrincipal AuthUser authUser,
-            @RequestParam String question
+            @Valid @RequestBody AcademicAssistantRequest request
     ) {
-        Long studentId = authUser.getId();
-        Map<String, Object> academicData = studentAcademicService.getStudentAcademicData(studentId);
-
-        String prompt = String.format(
-                "Student Data: %s. Question: %s", academicData.toString(), question
-        );
-
-        String aiResponse = aiService.getAiResponse(prompt);
-        return ResponseEntity.ok(new ApiResponse<>(true, "AI Assistant Response", aiResponse));
+        StudentAcademicSummary summary = studentAcademicService.getStudentAcademicData(authUser.getId());
+        Optional<String> answer = aiService.getAiResponse(request.question(), summary);
+        String message = answer.isPresent()
+                ? "Academic suggestions generated"
+                : "AI suggestions are unavailable; calculated academic information is included";
+        return new ApiResponse<>(true, message,
+                new AcademicAssistantResponse(summary, answer.orElse(null), answer.isPresent()));
     }
 }

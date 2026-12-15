@@ -69,7 +69,7 @@ export const EnterMarksPage = () => {
       }
 
       if (marksRes.success && marksRes.data) {
-        setHistoryRecords(marksRes.data);
+        setHistoryRecords(marksRes.data.data);
       }
     } catch (err) {
       error('Error', err instanceof Error ? err.message : 'Failed to fetch data');
@@ -93,9 +93,9 @@ export const EnterMarksPage = () => {
           limit: 1000,
         });
 
-        if (response.success && response.data.length > 0) {
+        if (response.success && response.data && response.data.data.length > 0) {
           const existingMarks: Record<string, { obtained: number; max: number }> = {};
-          response.data.forEach(record => {
+          response.data.data.forEach(record => {
             existingMarks[record.studentId] = { obtained: record.obtainedMarks, max: record.maxMarks };
           });
           setMarksData(prev => ({ ...prev, ...existingMarks }));
@@ -131,11 +131,17 @@ export const EnterMarksPage = () => {
     // Validate marks
     const invalidMarks = students.filter(student => {
       const mark = marksData[student.id];
-      return mark && mark.obtained > mark.max;
+      return mark && (mark.max <= 0 || mark.obtained > mark.max);
     });
 
     if (invalidMarks.length > 0) {
-      error('Error', 'Obtained marks cannot exceed maximum marks for some students');
+      error('Invalid marks', 'Maximum marks must be greater than zero and obtained marks cannot exceed it.');
+      return;
+    }
+
+    const maximumMarks = students.length ? marksData[students[0].id]?.max ?? 100 : 100;
+    if (students.some(student => (marksData[student.id]?.max ?? 100) !== maximumMarks)) {
+      error('Invalid maximum marks', 'Use the same maximum marks for every student in this exam.');
       return;
     }
 
@@ -151,16 +157,16 @@ export const EnterMarksPage = () => {
         examType: selectedExamType,
         subjectId,
         classId,
-        maxMarks: 100,
+        maxMarks: maximumMarks,
         records,
       });
 
       if (response.success) {
-        success('Success', 'Marks entered successfully!');
+        success('Success', 'Marks saved. An administrator must publish them before students can view them.');
         // Refresh history
         const historyRes = await campusApi.getMarks({ filters: { classId, subjectId }, limit: 1000 });
         if (historyRes.success && historyRes.data) {
-          setHistoryRecords(historyRes.data);
+          setHistoryRecords(historyRes.data.data);
         }
       } else {
         error('Error', response.message || 'Failed to enter marks');
@@ -177,7 +183,7 @@ export const EnterMarksPage = () => {
     try {
       const response = await campusApi.getMarks({ filters: { classId, subjectId }, limit: 1000 });
       if (response.success && response.data) {
-        setHistoryRecords(response.data);
+        setHistoryRecords(response.data.data);
         setShowHistoryModal(true);
       }
     } catch (err) {

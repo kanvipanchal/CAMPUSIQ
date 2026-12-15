@@ -46,6 +46,9 @@ export interface Faculty extends BaseUser {
   experience?: number;
   subjects?: Subject[];
   classes?: Class[];
+  joiningDate?: string;
+  specialization?: string;
+  dateOfJoining?: string;
 }
 
 // Student user
@@ -73,6 +76,8 @@ export interface Class {
   name: string;
   code: string;
   department: string;
+  courseId?: string;
+  courseName?: string;
   semester: number;
   academicYear: string;
   batch: string;
@@ -82,6 +87,21 @@ export interface Class {
   subjects?: Subject[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Department {
+  id: string;
+  name: string;
+}
+
+export interface Course {
+  id: string;
+  name: string;
+  code: string;
+  departmentId: string;
+  department: string;
+  durationYears: number;
+  semesterCount: number;
 }
 
 // Subject
@@ -159,6 +179,39 @@ export interface Marks {
   remarks?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AcademicAssistantSummary {
+  totalAttendanceSessions: number;
+  attendedSessions: number;
+  attendancePercentage: number;
+  attendanceBySubject: Array<{
+    subjectName: string;
+    totalSessions: number;
+    attendedSessions: number;
+    percentage: number;
+  }>;
+  publishedAssessmentCount: number;
+  averageMarksPercentage: number;
+  subjectPerformance: Array<{
+    subjectName: string;
+    publishedAssessments: number;
+    averagePercentage: number;
+    assessments: Array<{
+      examType: string;
+      obtainedMarks: number;
+      maximumMarks: number;
+      percentage: number;
+      grade: string;
+    }>;
+  }>;
+  lowMarkSubjects: string[];
+}
+
+export interface AcademicAssistantResponse {
+  summary: AcademicAssistantSummary;
+  answer: string | null;
+  aiAvailable: boolean;
 }
 
 // Authentication
@@ -267,6 +320,7 @@ export interface RegisterStudentRequest {
   parentEmail?: string;
   bloodGroup?: string;
   emergencyContact?: string;
+  isActive?: boolean;
 }
 
 export interface RegisterFacultyRequest {
@@ -293,6 +347,7 @@ export interface RegisterFacultyRequest {
   emergencyContact?: string;
   classIds?: string[];
   subjectIds?: string[];
+  isActive?: boolean;
 }
 
 export interface CreateClassRequest {

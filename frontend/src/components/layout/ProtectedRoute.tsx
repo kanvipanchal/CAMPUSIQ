@@ -3,6 +3,12 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Spinner } from '../ui/Spinner';
 
+const dashboardPaths = {
+  ADMIN: '/admin/dashboard',
+  FACULTY: '/faculty/dashboard',
+  STUDENT: '/student/dashboard',
+} as const;
+
 interface ProtectedRouteProps {
   allowedRoles: ('ADMIN' | 'FACULTY' | 'STUDENT')[];
   children: React.ReactNode;
@@ -26,12 +32,6 @@ export const ProtectedRoute = ({ allowedRoles, children, fallbackPath = '/login'
   }
 
   if (role && !allowedRoles.includes(role)) {
-    // Redirect to appropriate dashboard based on role
-    const dashboardPaths = {
-      ADMIN: '/admin/dashboard',
-      FACULTY: '/faculty/dashboard',
-      STUDENT: '/student/dashboard',
-    };
     return <Navigate to={dashboardPaths[role]} replace />;
   }
 
@@ -51,7 +51,7 @@ export const StudentRoute = ({ children }: { children: React.ReactNode }) => (
 );
 
 export const GuestRoute = ({ children }: { children: React.ReactNode }) => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, role } = useAuth();
 
   if (isLoading) {
     return (
@@ -61,8 +61,8 @@ export const GuestRoute = ({ children }: { children: React.ReactNode }) => {
     );
   }
 
-  if (isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+  if (isAuthenticated && role) {
+    return <Navigate to={dashboardPaths[role]} replace />;
   }
 
   return <>{children}</>;

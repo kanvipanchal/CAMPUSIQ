@@ -9,7 +9,7 @@ import { Table } from '../../components/ui/Table';
 import { Badge } from '../../components/ui/Badge';
 import { Spinner } from '../../components/ui/Spinner';
 import { Download, Filter, BarChart2, Calendar, Users, AlertTriangle } from 'lucide-react';
-import { formatDate, formatRelativeTime, generateCSV, downloadCSV } from '../../utils';
+import { formatDate, formatRelativeTime, downloadBlob } from '../../utils';
 import type { Attendance, Student, Class, Subject, QueryParams, AttendanceReport } from '../../types';
 
 // Type for the transformed report data
@@ -133,7 +133,7 @@ const transformReportData = (attendanceReports: AttendanceReport[], classes: Cla
     const totalClasses = reports.reduce((sum, r) => sum + r.totalClasses, 0);
     const attendedClasses = reports.reduce((sum, r) => sum + r.attendedClasses, 0);
     const percentage = totalClasses > 0 ? Math.round((attendedClasses / totalClasses) * 100) : 0;
-    const status = percentage >= 75 ? 'GOOD' : percentage >= 60 ? 'WARNING' : 'CRITICAL';
+    const status: 'GOOD' | 'WARNING' | 'CRITICAL' = percentage >= 75 ? 'GOOD' : percentage >= 60 ? 'WARNING' : 'CRITICAL';
     const cls = classes.find(c => c.id === student.classId);
     return {
       studentId: student.id,
@@ -266,81 +266,15 @@ export const AttendanceReportsPage = () => {
 
   const handleExport = async (type: 'csv' | 'pdf') => {
     try {
-      const attendanceReportParams = {
+      const response = await campusApi.exportAttendanceReport({
         classId: filters.classId || undefined,
         subjectId: filters.subjectId || undefined,
         startDate: filters.startDate || undefined,
         endDate: filters.endDate || undefined,
-      };
-
-      const response = await campusApi.getAttendanceReport(attendanceReportParams);
-
-      if (response.success && response.data) {
-        let csvData = '';
-        let filename = '';
-
-        // We need to transform the data for export too
-        const [classesRes, subjectsRes, studentsRes] = await Promise.all([
-          campusApi.getClasses({ limit: 100, filters: { isActive: true } }),
-          campusApi.getSubjects({ limit: 200, filters: { isActive: true } }),
-          campusApi.getStudents({ limit: 1000, filters: { isActive: true } }),
-        ]);
-
-        const transformed = transformReportData(
-          response.data,
-          classesRes.data?.data || [],
-          subjectsRes.data?.data || [],
-          studentsRes.data?.data || []
-        );
-
-        if (activeTab === 'student-wise' && transformed) {
-          csvData = generateCSV(transformed.studentWise.map(s => ({
-            'Student Name': s.studentName,
-            'Student ID': s.studentIdNumber,
-            'Class': s.className,
-            'Total Classes': s.totalClasses,
-            'Attended': s.attendedClasses,
-            'Percentage': `${s.percentage.toFixed(1)}%`,
-            'Status': s.percentage >= 75 ? 'Good (≥75%)' : s.percentage >= 60 ? 'Warning (60-74%)' : 'Critical (<60%)'
-          })));
-          filename = `attendance-report-student-wise-${new Date().toISOString().split('T')[0]}.csv`;
-        } else if (activeTab === 'class-wise' && transformed) {
-          csvData = generateCSV(transformed.classWise.map(c => ({
-            'Class Name': c.className,
-            'Class Code': c.classCode,
-            'Total Students': c.totalStudents,
-            'Total Sessions': c.totalSessions,
-            'Average Attendance': `${c.averageAttendance.toFixed(1)}%`,
-            'Low Attendance Students': c.lowAttendanceStudents
-          })));
-          filename = `attendance-report-class-wise-${new Date().toISOString().split('T')[0]}.csv`;
-        } else if (activeTab === 'subject-wise' && transformed) {
-          csvData = generateCSV(transformed.subjectWise.map(s => ({
-            'Subject Name': s.subjectName,
-            'Subject Code': s.subjectCode,
-            'Total Sessions': s.totalSessions,
-            'Average Attendance': `${s.averageAttendance.toFixed(1)}%`,
-            'Status': s.averageAttendance >= 75 ? 'Good' : s.averageAttendance >= 60 ? 'Warning' : 'Critical'
-          })));
-          filename = `attendance-report-subject-wise-${new Date().toISOString().split('T')[0]}.csv`;
-        } else if (transformed) {
-          csvData = generateCSV(transformed.monthlyTrend.map(m => ({
-            'Month': m.month,
-            'Present': m.present,
-            'Absent': m.absent,
-            'Total': m.present + m.absent,
-            'Percentage': `${m.percentage.toFixed(1)}%`
-          })));
-          filename = `attendance-report-trends-${new Date().toISOString().split('T')[0]}.csv`;
-        }
-
-        if (csvData) {
-          downloadCSV(csvData, filename);
-          success('Exported', `Attendance report exported as CSV`);
-        }
-      } else {
-        error('Error', response.message || 'Failed to export report');
-      }
+        format: type,
+      });
+      downloadBlob(response.data, `attendance-report-${new Date().toISOString().split('T')[0]}.${type}`);
+      success('Exported', `Attendance report exported as ${type.toUpperCase()}`);
     } catch (err) {
       error('Error', err instanceof Error ? err.message : 'Failed to export report');
     }

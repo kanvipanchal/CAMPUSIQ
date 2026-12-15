@@ -73,7 +73,7 @@ export const TopNav = ({ onMenuClick }: TopNavProps) => {
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-white border-b border-slate-200 lg:ml-64">
+    <header className="sticky top-0 z-30 bg-white border-b border-slate-200">
       <div className="flex items-center justify-between h-16 px-4 sm:px-6">
         {/* Left side */}
         <div className="flex items-center gap-4">

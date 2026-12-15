@@ -34,7 +34,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (response.success && response.data) {
             setUser(response.data);
             setRole(response.data.role);
-            localStorage.setItem('user', JSON.stringify(response.data));
+            sessionStorage.setItem('user', JSON.stringify(response.data));
           } else {
             clearAuthTokens();
           }
@@ -57,7 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (response.success && response.data) {
         const { user: loggedInUser, token, refreshToken } = response.data;
         setAuthTokens(token, refreshToken);
-        localStorage.setItem('user', JSON.stringify(loggedInUser));
+        sessionStorage.setItem('user', JSON.stringify(loggedInUser));
         setUser(loggedInUser);
         setRole(loggedInUser.role);
         return { success: true };
@@ -84,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const response = await campusApi.getProfile();
       if (response.success && response.data) {
-        localStorage.setItem('user', JSON.stringify(response.data));
+        sessionStorage.setItem('user', JSON.stringify(response.data));
         setUser(response.data);
         setRole(response.data.role);
       }

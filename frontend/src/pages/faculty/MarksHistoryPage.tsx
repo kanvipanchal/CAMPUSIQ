@@ -1,15 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { campusApi } from '../../services/campusApi';
 import { useToast } from '../../components/ui/Toast';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../../components/ui/Card';
+import { Card, CardHeader, CardTitle, CardContent } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
 import { Badge } from '../../components/ui/Badge';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../../components/ui/Table';
-import { Spinner } from '../../components/ui/Spinner';
-import { Calendar, Download, Filter, ChevronLeft, ChevronRight, Search, Award } from 'lucide-react';
-import { formatDate, formatRelativeTime, calculatePercentage, calculateGrade, exportToCSV } from '../../utils';
+import { Table } from '../../components/ui/Table';
+import { Download, Filter, Search, Award } from 'lucide-react';
+import { formatDate, formatRelativeTime, calculatePercentage, calculateGrade, downloadBlob } from '../../utils';
 import type { Marks, Subject, Class, QueryParams } from '../../types';
 
 const EXAM_TYPES: Marks['examType'][] = ['MIDTERM', 'FINAL', 'QUIZ', 'ASSIGNMENT', 'PROJECT', 'PRACTICAL'];
@@ -69,8 +68,8 @@ export const MarksHistoryPage = () => {
         ...(filters.classId && { classId: filters.classId }),
         ...(filters.examType && { examType: filters.examType }),
         ...(filters.grade && { grade: filters.grade }),
-        ...(filters.dateFrom && { startDate: filters.dateFrom }),
-        ...(filters.dateTo && { endDate: filters.dateTo }),
+        ...(filters.dateFrom && { dateFrom: filters.dateFrom }),
+        ...(filters.dateTo && { dateTo: filters.dateTo }),
       };
 
       const response = await campusApi.getMarks(params);
@@ -119,54 +118,20 @@ export const MarksHistoryPage = () => {
 
   const handleExport = async (format: 'csv' | 'pdf') => {
     try {
-      const response = await campusApi.getMarks({
-        ...queryParams,
-        limit: 10000,
-        ...(filters.subjectId && { subjectId: filters.subjectId }),
-        ...(filters.classId && { classId: filters.classId }),
-        ...(filters.examType && { examType: filters.examType }),
-        ...(filters.grade && { grade: filters.grade }),
-        ...(filters.dateFrom && { startDate: filters.dateFrom }),
-        ...(filters.dateTo && { endDate: filters.dateTo }),
+      const response = await campusApi.exportMyMarks({
+        subjectId: filters.subjectId || undefined,
+        classId: filters.classId || undefined,
+        examType: filters.examType || undefined,
+        grade: filters.grade || undefined,
+        dateFrom: filters.dateFrom || undefined,
+        dateTo: filters.dateTo || undefined,
+        format,
       });
 
-      if (response.success && response.data) {
-        if (format === 'csv') {
-          const csvData = response.data.data.map(record => ({
-            'Exam Type': record.examType,
-            Student: `${record.student?.firstName} ${record.student?.lastName}`,
-            'Student ID': record.student?.studentId,
-            Class: record.class?.name,
-            Subject: record.subject?.name,
-            Obtained: record.obtainedMarks,
-            'Max Marks': record.maxMarks,
-            Percentage: calculatePercentage(record.obtainedMarks, record.maxMarks).toFixed(1) + '%',
-            Grade: record.grade || calculateGrade(calculatePercentage(record.obtainedMarks, record.maxMarks)),
-            Status: calculatePercentage(record.obtainedMarks, record.maxMarks) >= 40 ? 'Pass' : 'Fail',
-            'Entered At': formatDate(record.createdAt),
-          }));
-          exportToCSV(csvData, `marks-history-${formatDate(new Date())}`);
-          success('Success', 'Marks history exported to CSV');
-        } else {
-          success('Info', 'PDF export requires additional library. CSV exported instead.');
-          const csvData = response.data.data.map(record => ({
-            'Exam Type': record.examType,
-            Student: `${record.student?.firstName} ${record.student?.lastName}`,
-            'Student ID': record.student?.studentId,
-            Class: record.class?.name,
-            Subject: record.subject?.name,
-            Obtained: record.obtainedMarks,
-            'Max Marks': record.maxMarks,
-            Percentage: calculatePercentage(record.obtainedMarks, record.maxMarks).toFixed(1) + '%',
-            Grade: record.grade || calculateGrade(calculatePercentage(record.obtainedMarks, record.maxMarks)),
-            Status: calculatePercentage(record.obtainedMarks, record.maxMarks) >= 40 ? 'Pass' : 'Fail',
-            'Entered At': formatDate(record.createdAt),
-          }));
-          exportToCSV(csvData, `marks-history-${formatDate(new Date())}`);
-        }
-      }
+      downloadBlob(response.data, `marks-history-${formatDate(new Date())}.${format}`);
+      success('Success', `Marks history exported to ${format.toUpperCase()}`);
     } catch (err) {
-      error('Error', 'Failed to export marks history');
+      error('Error', err instanceof Error ? err.message : 'Failed to export marks history');
     }
   };
 
@@ -323,8 +288,7 @@ export const MarksHistoryPage = () => {
                   { key: 'marks', header: 'Obtained / Max', className: 'text-right', render: (record: Marks) => <span className="font-mono font-medium">{record.obtainedMarks} / {record.maxMarks}</span> },
                   { key: 'percentage', header: 'Percentage', render: (record: Marks) => <span className="font-mono font-medium">{calculatePercentage(record.obtainedMarks, record.maxMarks).toFixed(1)}%</span> },
                   { key: 'grade', header: 'Grade', render: (record: Marks) => {
-                      const percentage = calculatePercentage(record.obtainedMarks, record.maxMarks);
-                      const grade = record.grade || calculateGrade(percentage);
+                      const grade = calculateGrade(calculatePercentage(record.obtainedMarks, record.maxMarks));
                       return <Badge className={getGradeColor(grade)}>{grade}</Badge>;
                     }
                   },
